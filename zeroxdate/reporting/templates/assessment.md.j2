@@ -1,0 +1,359 @@
+# 0xDATE Assessment — {{ target }}
+
+| | |
+|---|---|
+| **Scan ID** | `{{ scan_id }}` |
+| **Target** | {{ target }} |
+| **Profile** | {{ profile }} |
+| **Status** | {{ status }} |
+| **Started** | {{ started_at }} (duration {{ duration_s }}s) |
+| **Generated** | {{ generated_at }} |
+| **Framework** | 0xDATE v{{ version }} — by @jadeofhex |
+
+---
+
+## 1. Executive summary
+
+| Metric | Value |
+|---|---|
+| Confirmed findings | **{{ confirmed|length }}** |
+| Potential leads (need human verification) | **{{ leads|length }}** |
+| Hosts mapped | {{ surface_totals.hosts | default(0) }} |
+| Endpoints discovered | {{ stats.endpoints }} ({{ stats.api_endpoints }} API) |
+| JavaScript files analyzed | {{ stats.js_files }} |
+| CVE/advisory matches | {{ advisories|length }} |
+| HTTP requests sent | {{ stats.requests }} |
+
+{% if confirmed %}
+**Confirmed (reproduced with evidence):**
+{% for f in confirmed[:10] %}
+- **[{{ f.severity.value|upper }}]** {{ f.title }} — `{{ f.category }}`{{ " on " + f.endpoint if f.endpoint else "" }}
+{% endfor %}
+{% endif %}
+{% if leads %}
+**Highest-priority leads:**
+{% for f in leads[:10] %}
+- **[{{ f.severity.value|upper }}]** {{ f.title }}{{ " on " + f.endpoint if f.endpoint else "" }}
+{% endfor %}
+{% endif %}
+
+> A scanner alert is never automatically a confirmed vulnerability. CONFIRMED means
+> 0xDATE reproduced the behavior with captured evidence. LEADS require human
+> verification — the researcher remains responsible for authorization, exploitation
+> decisions, and final confirmation.
+
+---
+
+{% if attack_surface %}
+## 2. Attack-surface map
+
+{% set m = attack_surface %}
+**Surface:** {{ m.totals.hosts | default(0) }} hosts | {{ m.totals.endpoints | default(0) }} endpoints
+({{ m.totals.api_endpoints | default(0) }} API) | {{ m.totals.js_files | default(0) }} JS files |
+{{ m.totals.findings_confirmed | default(0) }} confirmed / {{ m.totals.findings_leads | default(0) }} leads |
+{{ m.totals.correlation_chains | default(0) }} correlation chains
+
+{% if m.fingerprint %}
+{% set fp = m.fingerprint %}
+**Fingerprint:**
+{% for k in ("server", "cdn", "waf", "framework", "language", "cms", "js_framework", "api_type") %}
+{% if fp[k] is defined and fp[k] %}- **{{ k }}:** {{ fp[k] }}
+{% endif %}
+{% endfor %}
+{% endif %}
+
+### Hosts
+
+| Host | Endpoints | API | Classes | JS | Confirmed | Leads | Top severity | Tech |
+|---|---|---|---|---|---|---|---|---|
+{% for h in m.hosts_table | default([], true) %}
+| `{{ h.host }}` | {{ h.endpoints_total }} | {{ h.api_endpoints }} | {{ h.classes_str or "-" }} | {{ h.js_files }} | {{ h.findings_confirmed }} | {{ h.findings_leads }} | {{ h.top_finding_severity or "-" }} | {{ h.tech_str or "-" }} |
+{% endfor %}
+
+{% if m.interesting_paths %}
+### Interesting paths (top by priority)
+
+| URL | Class | Status | API | Params |
+|---|---|---|---|---|
+{% for p in m.interesting_paths[:20] %}
+| `{{ p.url }}` | {{ p.class }} | {{ p.status if p.status is not none else "-" }} | {{ "yes" if p.api else "" }} | {{ p.params|join(", ") or "-" }} |
+{% endfor %}
+{% endif %}
+
+{% if m.chains %}
+### Correlation chains
+
+{% for c in m.chains[:15] %}
+- {{ c }}
+{% endfor %}
+{% endif %}
+{% else %}
+## 2. Attack-surface map
+
+_Attack-surface data not available for this scan._
+{% endif %}
+
+---
+
+## 3. Technology fingerprint
+
+{% if fingerprint %}
+{% for k, v in fingerprint.items() %}
+{% if v and k not in ("headers", "auth_indicators", "exposed_services", "observed_at", "url", "host", "confidence") %}- **{{ k }}:** {{ v }}
+{% endif %}
+{% endfor %}
+{% if fingerprint.auth_indicators %}- **auth indicators:** {{ fingerprint.auth_indicators|join(", ") }}
+{% endif %}
+{% if fingerprint.exposed_services %}- **exposed services:** {{ fingerprint.exposed_services|join(", ") }}
+{% endif %}
+{% else %}
+_No fingerprint recorded._
+{% endif %}
+{% if tls %}
+- **TLS protocols:** {{ tls.protocols|join(", ") or "unknown" }} · **not after:** {{ tls.not_after or "unknown" }}
+{% endif %}
+
+> Exact versions are only claimed where evidence supports it; otherwise the
+> fingerprint records the technology family.
+
+---
+
+## 4. Reconnaissance
+
+{% if assets %}
+**Assets discovered:** {{ assets|length }}
+{% for a in assets[:40] %}- {{ a.kind }}: `{{ a.value }}`{% if a.source %} ({{ a.source }}){% endif %}
+{% endfor %}
+{% if assets|length > 40 %}_… and {{ assets|length - 40 }} more (see report.json)_
+{% endif %}
+{% else %}
+_No assets recorded._
+{% endif %}
+
+{% if wordlists %}
+**Wordlists used (provenance recorded):**
+{% for w in wordlists %}- `{{ w.name }}` — {{ w.entries }} entries, sha256 `{{ w.sha256[:16] }}…`, source: {{ w.source }}
+{% endfor %}
+{% endif %}
+
+---
+
+## 5. Endpoint inventory
+
+**{{ endpoints|length }} endpoints** (top 50 by priority shown; full inventory in `report.json`)
+
+| URL | Method | Status | Class | API | Sources | Priority |
+|---|---|---|---|---|---|---|
+{% for ep in endpoints[:50] %}
+| `{{ ep.url }}` | {{ ep.method }} | {{ ep.status if ep.status is not none else "-" }} | {{ ep.classification.value }} | {{ "yes" if ep.is_api else "" }} | {{ ep.sources|map(attribute="value")|join(", ") }} | {{ "%.1f"|format(ep.priority) }} |
+{% endfor %}
+
+---
+
+## 6. JavaScript analysis
+
+**{{ js_files|length }} files**, {{ js_analyses|length }} analyzed.
+
+{% if js_analyses %}
+| File | Endpoints | Secrets | Deps | Source/sink leads |
+|---|---|---|---|---|
+{% for a in js_analyses[:30] %}
+| `{{ a.js_url }}` | {{ a.endpoints|length }} | {{ a.secrets|length }} | {{ a.dependencies|length }} | {{ a.source_sink|length }} |
+{% endfor %}
+{% endif %}
+{% if secret_leads %}
+
+**Secret candidates (UNVALIDATED — pattern/entropy-based leads, not confirmed credentials):**
+
+| Kind | Redacted | File | Line | Tool |
+|---|---|---|---|---|
+{% for s in secret_leads[:30] %}
+| {{ s.kind }} | `{{ s.value_redacted }}` | `{{ s.file_url or s.local_path }}` | {{ s.line }} | {{ s.tool.value }} |
+{% endfor %}
+{% endif %}
+
+Full JS report: `javascript/javascript_report.md` · artifacts: `javascript/*.json`
+
+---
+
+## 7. Confirmed findings ({{ confirmed|length }})
+
+_Reproduced by 0xDATE with captured evidence. Human review still recommended before reporting._
+
+{% if not confirmed %}
+_No findings were confirmed by reproducible validation in this scan._
+{% endif %}
+{% for f in confirmed %}
+### [{{ f.severity.value|upper }}] {{ f.title }}
+
+- **Status:** CONFIRMED · **Confidence:** {{ f.confidence.value }} · **Category:** `{{ f.category }}`
+- **Asset:** {{ f.asset }}{% if f.endpoint %} · **Endpoint:** `{{ f.endpoint }}`{% endif %}
+{% if f.cvss_vector %}- **CVSS:** `{{ f.cvss_vector }}`
+{% endif %}
+{% if f.description %}
+
+{{ f.description }}
+{% endif %}
+{% if f.technical_details %}
+
+**Technical details:**
+
+```
+{{ f.technical_details }}
+```
+{% endif %}
+{% if f.repro_steps %}
+
+**Reproduction:**
+
+{% for step in f.repro_steps %}{{ loop.index }}. `{{ step }}`
+{% endfor %}
+{% endif %}
+{% if f.expected_behavior %}
+**Expected:** {{ f.expected_behavior }}
+{% endif %}
+{% if f.observed_behavior %}
+**Observed:** {{ f.observed_behavior }}
+{% endif %}
+{% if f.impact %}
+**Impact:** {{ f.impact }}
+{% endif %}
+{% if f.remediation %}
+**Remediation:** {{ f.remediation }}
+{% endif %}
+{% if f.validator_notes %}
+**Validation:** {{ f.validator_notes }}
+{% endif %}
+{% if f.references %}
+**References:** {{ f.references|join(", ") }}
+{% endif %}
+{% if f.evidence_ids %}
+**Evidence:** {{ f.evidence_ids|join(", ") }}
+{% endif %}
+
+{% endfor %}
+
+---
+
+## 8. Potential leads — NOT confirmed ({{ leads|length }})
+
+_Indicators requiring human verification. 0xDATE does not promote correlated
+indicators or scanner alerts without reproducible evidence._
+
+{% if not leads %}
+_No leads recorded._
+{% endif %}
+{% for f in leads %}
+### [{{ f.severity.value|upper }}][LEAD] {{ f.title }}
+
+- **Confidence:** {{ f.confidence.value }} · **Category:** `{{ f.category }}` · **Asset:** {{ f.asset }}{% if f.endpoint %} · **Endpoint:** `{{ f.endpoint }}`{% endif %}
+{% if f.description %}
+
+{{ f.description }}
+{% endif %}
+{% if f.technical_details %}
+
+```
+{{ f.technical_details }}
+```
+{% endif %}
+{% if f.repro_steps %}
+
+**Manual verification steps:**
+
+{% for step in f.repro_steps %}{{ loop.index }}. `{{ step }}`
+{% endfor %}
+{% endif %}
+{% if f.remediation %}
+**If confirmed:** {{ f.remediation }}
+{% endif %}
+
+{% endfor %}
+
+---
+
+## 9. CVE & exploit intelligence ({{ advisories|length }} matches)
+
+_Public advisory correlation against fingerprinted technologies and JS dependencies.
+0xDATE NEVER executes downloaded exploit code; references are for human review._
+
+{% if not advisories %}
+_No advisory matches (or intelligence lookups were offline/skipped)._
+{% endif %}
+{% for a in advisories[:25] %}
+### {{ a.id }} {% if a.severity %}({{ a.severity }}){% endif %} — {{ a.package }}{% if a.matched_version %}@{{ a.matched_version }}{% endif %}
+
+- **Source:** {{ a.source }} · **Applicability:** {{ a.applicability }} · **Public exploit refs:** {{ a.poc_references|length }}
+{% if a.summary %}
+- {{ a.summary }}
+{% endif %}
+{% if a.affected_versions %}- **Affected:** {{ a.affected_versions }}{% endif %}
+{% if a.fixed_in %}- **Fixed in:** {{ a.fixed_in }}
+{% endif %}
+{% if a.detection_templates %}- **Detection templates:** {{ a.detection_templates|join(", ") }}
+{% endif %}
+{% if a.references %}- **References:** {{ a.references[:5]|join(", ") }}
+{% endif %}
+
+{% endfor %}
+
+---
+
+## 10. Access-control analysis
+
+{% if access_control %}
+- Protected endpoints analyzed: {{ access_control.protected_endpoints_analyzed }}
+- JS-referenced 403s: {{ access_control.js_referenced_403 }}
+- Suspected edge/WAF blocks: {{ access_control.edge_block_suspected }}
+- Controlled variations tested (authorized-active only): {{ access_control.variations_tested }}
+- Findings raised: {{ access_control.findings }}
+
+_A 403 is an investigation lead, not proof of a bypass. 0xDATE applies only
+documented non-destructive route variations; no traversal spraying, encoding
+bypass, or WAF evasion is implemented._
+{% else %}
+_No access-control analysis recorded._
+{% endif %}
+
+---
+
+## 11. Methodology & limitations
+
+- **Scope:** only explicitly authorized systems were tested. Centralized scope
+  enforcement (in/out rules, per-redirect-hop validation) guarded every request.
+  Hosts appearing in DNS records were NOT scanned unless they matched scope rules.
+- **Profile:** `{{ profile }}`. Active probing runs only under `authorized-active`
+  with throttling, caps, and stop conditions. No destructive operations; write probes
+  require explicit configuration.
+- **Validation policy:** scanner alerts and correlated indicators are LEADS;
+  CONFIRMED requires a reproducible check with captured evidence.
+- **CVE intelligence:** advisory APIs (OSV/NVD/GitHub) are public-information
+  lookups, never target scans. No exploit/PoC code is downloaded or executed.
+- **Port knocking:** only operator-configured sequences are executed; sequences are
+  never guessed or enumerated, and knocking is never used for evasion.
+- **WAF policy:** detection is informational; no bypass/evasion/stealth automation.
+- **Tooling:** external tool flags are verified against installed `--help` output;
+  unverifiable flags are dropped and logged; missing tools are reported, never
+  silently ignored.
+- **Known limitations:** see `docs/limitations.md` and `TODO.md`.
+
+---
+
+## 12. Evidence index ({{ evidence|length }})
+
+{% if evidence %}
+| ID | Kind | Title | Path |
+|---|---|---|---|
+{% for e in evidence[:60] %}
+| `{{ e.id }}` | {{ e.kind }} | {{ e.title }} | `{{ e.path or "(inline)" }}` |
+{% endfor %}
+{% if evidence|length > 60 %}_… {{ evidence|length - 60 }} more (see report.json)_
+{% endif %}
+{% else %}
+_No evidence records._
+{% endif %}
+
+Raw tool output: `raw/` · curated evidence: `evidence/` · JS artifacts: `javascript/`
+
+---
+_Generated by 0xDATE v{{ version }} · scan `{{ scan_id }}` · {{ generated_at }}_

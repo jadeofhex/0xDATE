@@ -1,0 +1,1110 @@
+# 0xDATE tool registry.
+#
+# Every external tool 0xDATE can orchestrate is declared here. The adaptive
+# configuration engine ONLY passes flags that are (a) listed below and
+# (b) verified present in the installed tool's actual --help output at scan
+# time. Flags that cannot be verified are dropped and logged - never guessed.
+#
+# Fields:
+#   binary:        executable name (resolved via PATH)
+#   category:      functional grouping
+#   version_args:  args that print the version (used by doctor/tool manager)
+#   help_args:     args that print CLI help (used for flag verification)
+#   install:       method + official hint (never executed blindly by the framework;
+#                  scripts/install_tools.sh implements the real logic)
+#   capabilities:  what the tool does, used by tool selection
+#   flags:         capability -> candidate CLI flags (verified at runtime)
+#   profiles:      safe/active gating hints
+
+tools:
+  subfinder:
+    binary: subfinder
+    category: recon.subdomain
+    description: Passive and active subdomain enumeration
+    version_args: ["-v"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install -v github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"
+    capabilities: [subdomain_enum, passive, active]
+    flags:
+      domain: ["-d", "-domain"]
+      silent: ["-silent"]
+      output: ["-o"]
+      concurrency: ["-t"]
+      timeout: ["-timeout"]
+      rate_limit: ["-rate-limit"]
+      collect_sources: ["-mc", "-sources"]
+      recursive: ["-recursive"]
+      active: ["-active"]
+      resolvers_file: ["-r"]
+    profiles:
+      safe: [passive]
+      active: [passive, active]
+
+  dnsx:
+    binary: dnsx
+    category: recon.dns
+    description: DNS resolution and probing
+    version_args: ["-v"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install -v github.com/projectdiscovery/dnsx/cmd/dnsx@latest"
+    capabilities: [dns_resolve]
+    flags:
+      silent: ["-silent"]
+      output: ["-o"]
+      concurrency: ["-t"]
+      retries: ["-r"]
+      resp_only: ["-resp-only"]
+      a_records: ["-a"]
+      aaaa_records: ["-aaaa"]
+      cname: ["-cname"]
+      txt: ["-txt"]
+      mx: ["-mx"]
+      ns: ["-ns"]
+
+  httpx:
+    binary: httpx
+    category: recon.probe
+    description: Fast HTTP probing (projectdiscovery)
+    version_args: ["-version"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install -v github.com/projectdiscovery/httpx/cmd/httpx@latest"
+    capabilities: [http_probe, tech_detect, title_grab]
+    flags:
+      silent: ["-silent"]
+      json: ["-json"]
+      follow_redirects: ["-follow-redirects", "-fr"]
+      status_code: ["-status-code", "-sc"]
+      content_length: ["-content-length", "-cl"]
+      location: ["-location", "-fl"]
+      title: ["-title"]
+      tech_detect: ["-tech-detect", "-td"]
+      threads: ["-threads", "-t"]
+      timeout: ["-timeout"]
+      rate_limit: ["-rate-limit", "-rl"]
+      max_redirects: ["-max-redirects"]
+      response_headers: ["-response-headers"]
+      no_color: ["-no-color"]
+      output: ["-o"]
+      probe: ["-probe"]
+      http2: ["-http2"]
+      path_scan: ["-path", "-sp"]
+      method_scan: ["-method", "-m"]
+      websockets: ["-ws", "-websockets"]
+
+  katana:
+    binary: katana
+    category: recon.crawl
+    description: Next-generation crawling and spidering
+    version_args: ["-version"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install -v github.com/projectdiscovery/katana/cmd/katana@latest"
+    capabilities: [crawl, js_parse]
+    flags:
+      silent: ["-silent"]
+      output: ["-o"]
+      depth: ["-depth", "-d"]
+      concurrency: ["-concurrency", "-c"]
+      timeout: ["-timeout"]
+      js_crawl: ["-jc"]
+      js_only: ["-jsl"]
+      field_filter: ["-ff"]
+      response_filter_code: ["-fc"]
+      response_filter_regex: ["-fr"]
+      scope_regex: ["-sf"]
+      form_extraction: ["-fe"]
+      enumerate_values: ["-ef"]
+      headless: ["-headless"]
+      rate_limit: ["-rate-limit", "-rl"]
+      max_payload_size: ["-ml"]
+      store_response: ["-sr"]
+      reveal: ["-dr"]
+      check_path: ["-cs"]
+
+  gau:
+    binary: gau
+    category: recon.historical
+    description: Fetch known URLs from AlienVault OTX, Wayback, URLDomain
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: go
+      hint: "go install github.com/lc/gau/v2/cmd/gau@latest"
+    capabilities: [historical_urls]
+    flags:
+      subs: ["--subs"]
+      csv: ["--csv"]
+      timeout: ["--timeout"]
+      oti: ["--otx"]
+      wayback: ["--wayback"]
+      urldomain: ["--urldomain"]
+
+  waymore:
+    binary: waymore
+    category: recon.historical
+    description: Wayback URLs with content probing
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install github.com/xnl-h4ck3r/waymore/cmd/waymore@latest (optional; gau+waybackurls cover historical URLs)"
+    capabilities: [historical_urls]
+    flags:
+      input: ["-i"]
+      mode: ["-mode"]
+      output: ["-o"]
+      subs_mode: ["-mode", "G"]
+      timeout: ["-timeout"]
+      report_output: ["-oB"]
+      nmap_probe: ["-nmap"]
+
+  waybackurls:
+    binary: waybackurls
+    category: recon.historical
+    description: Wayback Machine URL collector
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install github.com/tomnomnom/waybackurls@latest"
+    capabilities: [historical_urls]
+    flags: {}
+
+  ffuf:
+    binary: ffuf
+    category: discovery.bruteforce
+    description: Fast web fuzzer (dirs, params, vhosts)
+    version_args: ["-V"]
+    help_args: ["-h"]
+    install:
+      method: apt
+      hint: "sudo apt install ffuf"
+    capabilities: [dir_bruteforce, param_bruteforce, vhost_bruteforce]
+    flags:
+      url: ["-u"]
+      wordlist: ["-w"]
+      method: ["-X"]
+      match_codes: ["-mc"]
+      filter_codes: ["-fc"]
+      silent: ["-s"]
+      output: ["-o"]
+      output_format: ["-of"]
+      threads: ["-t"]
+      rate: ["-rate"]
+      auto_calibrate: ["-ac"]
+      follow_redirects: ["-fr"]
+      recursion: ["-recursion"]
+      recursion_depth: ["-recursion-depth"]
+      headers: ["-H"]
+      data: ["-d"]
+      extended_match: ["-e"]
+      timeout: ["-timeout"]
+
+  dalfox:
+    binary: dalfox
+    category: api.xss
+    description: Automated XSS scanning (hahwul)
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: go
+      hint: "go install github.com/hahwul/dalfox/v2@latest"
+    capabilities: [xss_scan]
+    flags:
+      url: ["url"]
+      output: ["-o"]
+      only_param: ["--only-param"]
+      skip_param: ["--skip-param"]
+      format: ["--format"]
+      worker: ["-w", "--worker"]
+      timeout: ["--timeout"]
+      silent: ["--silent"]
+      no_color: ["--nocol"]
+      poison: ["--poison"]
+      hammer: ["--hammer"]
+      deep_scan: ["--deep-scan"]
+      custom_payload: ["--custom-payload"]
+      data_uri: ["--data-url"]
+      header: ["-H", "--header"]
+      proxy: ["-p", "--proxy"]
+      uri_content: ["--uri-content"]
+      wait: ["--wait"]
+
+  sqlmap:
+    binary: sqlmap
+    category: api.sqli
+    description: Automatic SQL injection and database takeover
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: apt
+      hint: "sudo apt install sqlmap"
+    capabilities: [sqli_scan]
+    flags:
+      url: ["-u"]
+      batch: ["--batch"]
+      level: ["--level"]
+      risk: ["--risk"]
+      technique: ["--technique"]
+      output_dir: ["--output-dir"]
+      flush_session: ["--flush-session"]
+      random_agent: ["--random-agent"]
+      smart: ["--smart"]
+      string_test: ["--string"]
+      not_string: ["--not-string"]
+      banner: ["--banner"]
+      current_user: ["--current-user"]
+      current_db: ["--current-db"]
+      dbs: ["--dbs"]
+      schema: ["--schema"]
+      dump: ["--dump"]
+      sqlite: ["--sqlite"]
+      sql_query: ["--sql-query"]
+      proxy: ["--proxy"]
+      delay: ["--delay"]
+      timeout: ["--timeout"]
+      retries: ["--retries"]
+      forms: ["--forms"]
+      crawl: ["--crawl"]
+      exclude_sysdbs: ["--exclude-sysdbs"]
+      hex_convert: ["--hex"]
+      headers: ["--headers"]
+      data: ["--data"]
+      method: ["--method"]
+      risk_none: ["--safe-url"]
+      flush: ["--flush-session"]
+    forbidden_flags: ["--os-shell", "--os-cmd", "--sql-shell", "--udf-inject", "--file-write", "--file-read"]
+
+  nuclei:
+    binary: nuclei
+    category: vuln.scan
+    description: Template-based vulnerability scanner
+    version_args: ["-version"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install -v github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"
+    capabilities: [vuln_scan, misconfig_scan, exposure_scan, cve_scan]
+    flags:
+      target: ["-u", "-target"]
+      templates: ["-t", "-templates"]
+      severity: ["-severity", "-s"]
+      tags: ["-tags"]
+      exclude_tags: ["-etags", "-exclude-tags"]
+      jsonl: ["-jsonl"]
+      output: ["-o", "-output"]
+      rate_limit: ["-rate-limit", "-rl"]
+      concurrency: ["-concurrency", "-c"]
+      timeout: ["-timeout"]
+      silent: ["-silent", "-sn"]
+      no_color: ["-no-color"]
+      stats: ["-stats"]
+      matcher_status: ["-ms"]
+      matcher_size: ["-mes"]
+      exclude_tags: ["-etags"]
+      exclude_severity: ["-es"]
+      template_list: ["-tl"]
+      update_templates: ["-update-templates"]
+      validate: ["-validate"]
+      dh: ["-dh"]
+      drill: ["-dr"]
+      max_tags: ["-mt"]
+      include_var: ["-V"]
+      response_limit: ["-rlimit"]
+      stop_at_first_match: ["-stop-at-first-match"]
+      project: ["-project"]
+      report_config: ["-config"]
+      github_token: ["-github-token"]
+      proxy: ["-proxy"]
+      http_proxy: ["-http-proxy"]
+      scan_all: ["-as"]
+      audit: ["-audit"]
+      passive_only: ["-passive"]
+      resume: ["-resume"]
+    profiles:
+      safe: [misconfig_scan, exposure_scan]
+      active: [vuln_scan, cve_scan]
+
+  wafw00f:
+    binary: wafw00f
+    category: web.waf
+    description: Web application firewall fingerprinting
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: pip
+      hint: "pip install wafw00f"
+    capabilities: [waf_detect]
+    flags:
+      # NOTE: -t in wafw00f means --test (specific WAF), NOT timeout.
+      output_format: ["-f", "--format"]   # csv | json | text
+      output_file: ["-o", "--output"]     # extension decides format; "-" = stdout
+      find_all: ["-a", "--findall"]
+      no_redirect: ["-r", "--noredirect"]
+      test_waf: ["-t", "--test"]
+      proxy: ["-p", "--proxy"]
+      input_file: ["-i", "--input-file"]
+      verbose: ["-v", "--verbose"]
+
+  jsluice:
+    binary: jsluice
+    category: js.extract
+    description: JavaScript extraction of URLs, endpoints, secrets
+    version_args: ["version"]
+    help_args: ["--help"]
+    install:
+      method: go
+      hint: "go install github.com/BishopFox/jsluice@latest"
+    capabilities: [js_urls, js_secrets, js_endpoints]
+    subcommands:
+      extract_urls: ["urls"]
+      extract_secrets: ["secrets"]
+    flags:
+      # jsluice emits JSON lines by default; files are positional arguments.
+      concurrency: ["-c", "--concurrency"]
+      ignore_strings: ["-I", "--ignore-strings"]
+      include_source: ["-S", "--include-source"]
+      resolve_paths: ["-R", "--resolve-paths"]
+      raw_input: ["-j", "--raw-input"]
+
+  gitleaks:
+    binary: gitleaks
+    category: secrets.scan
+    description: Secrets detection in files/dirs
+    version_args: ["version"]
+    help_args: ["--help"]
+    install:
+      method: binary
+      hint: "https://github.com/gitleaks/gitleaks/releases"
+    capabilities: [secret_scan]
+    flags:
+      # gitleaks v8.19+: `gitleaks detect --source <path>` (the old `dir`
+      # subcommand was removed). Exit code 1 means "leaks found" - expected.
+      detect_subcommand: ["detect"]
+      source: ["-s", "--source"]
+      report_format: ["-f", "--report-format"]
+      report_path: ["-r", "--report-path"]
+      exit_code: ["--exit-code"]
+      no_banner: ["--no-banner"]
+      redact: ["--redact"]
+      verbose: ["-v", "--verbose"]
+      config: ["-c", "--config"]
+
+  retire:
+    binary: retire
+    category: deps.vuln
+    description: JavaScript dependency vulnerability lookup (Node.js)
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: npm
+      hint: "npm install -g retire"
+    capabilities: [js_deps]
+    flags:
+      # retire.js 6.x: --path scans a folder; --outputformat json emits JSON
+      # (results live under the "data" key). --jsdir is deprecated.
+      path: ["--path"]
+      output_format: ["--outputformat"]   # text | json | jsonsimple | ...
+      output_file: ["--outputpath"]
+      no_cache: ["--nocache", "-c"]
+      cache_dir: ["--cachedir"]
+      ignore: ["--ignore"]
+      verbose: ["--verbose", "-v"]
+
+  semgrep:
+    binary: semgrep
+    category: code.sast
+    description: Semantic code scanning (DOM XHR leads, dangerous patterns)
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: pip
+      hint: "pip install semgrep"
+    capabilities: [sast_scan]
+    flags:
+      config: ["--config", "-f"]
+      json: ["--json"]
+      quiet: ["--quiet", "-q"]
+      error: ["--error"]
+      timeout: ["--timeout"]
+      jobs: ["--jobs", "-j"]
+      metrics: ["--metrics", "off"]
+      disable_version_check: ["--disable-version-check"]
+
+  osv_scanner:
+    binary: osv-scanner
+    category: deps.vuln
+    description: OSV vulnerability scanning for dependencies/SBOMs
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: binary
+      hint: "https://github.com/google/osv-scanner/releases"
+    capabilities: [dep_vuln_scan]
+    flags:
+      json: ["--json", "-j"]
+      recursive: ["-r", "--recursive"]
+      suppress: ["--suppress-workspace-rules"]
+
+  trivy:
+    binary: trivy
+    category: deps.vuln
+    description: Vulnerability scanner for containers/fs/repos
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: binary
+      hint: "https://github.com/aquasecurity/trivy/releases"
+    capabilities: [fs_vuln_scan, sbom_scan]
+    flags:
+      format: ["--format", "-f"]
+      output: ["--output", "-o"]
+      quiet: ["--quiet", "-q"]
+      no_progress: ["--no-progress"]
+      severity: ["--severity"]
+      scanners: ["--scanners"]
+
+  syft:
+    binary: syft
+    category: deps.sbom
+    description: SBOM generation
+    version_args: ["version"]
+    help_args: ["--help"]
+    install:
+      method: binary
+      hint: "https://github.com/anchore/syft/releases"
+    capabilities: [sbom_gen]
+    flags:
+      output: ["-o", "--output"]
+      quiet: ["-q", "--quiet"]
+
+  nmap:
+    binary: nmap
+    category: infra.portscan
+    description: Network exploration and port scanning
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: apt
+      hint: "sudo apt install nmap"
+    capabilities: [port_scan, service_detect]
+    flags:
+      tcp_connect: ["-sT"]
+      ports: ["-p"]
+      top_ports: ["--top-ports"]
+      service_version: ["-sV"]
+      os_detect: ["-O"]
+      xml_output: ["-oX"]
+      normal_output: ["-oN"]
+      grepable: ["-oG"]
+      timing: ["-T"]
+      reason: ["--reason"]
+      open_only: ["--open"]
+      script_safe: ["--script", "safe"]
+      script_broadcast: ["--script", "broadcast"]
+    forbidden_flags: ["--script", "vuln", "-sn", "-Pn", "--script", "exploit"]
+
+  arjun:
+    binary: arjun
+    category: discovery.params
+    description: HTTP parameter discovery
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: pip
+      hint: "pip install arjun"
+    capabilities: [param_discovery]
+    flags:
+      url: ["-u"]
+      method: ["-m"]
+      headers: ["-t"]
+      data: ["--data"]
+      threads: ["-t"]
+      rate: ["--rate"]
+      stable: ["--stable"]
+      cookies: ["--cookie"]
+      follow_redirects: ["-f"]
+      output: ["-o"]
+      quiet: ["-q"]
+
+  newman:
+    binary: newman
+    category: api.runner
+    description: Postman collection CLI runner
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: npm
+      hint: "npm install -g newman"
+    capabilities: [collection_run]
+    flags:
+      environment: ["-e", "--environment"]
+      reporters: ["-r", "--reporters"]
+      json_export: ["--reporter-json-export"]
+      iteration_count: ["-n", "--iteration-count"]
+      folder: ["--folder"]
+      timeout: ["--timeout"]
+      delay_request: ["--delay-request"]
+      bail: ["--bail"]
+      export_environment: ["--export-environment"]
+      verbose: ["--verbose"]
+
+  zap:
+    binary: zap.sh
+    binary_candidates: ["zap.sh", "/usr/share/zaproxy/zap.sh", "/opt/zaproxy/zap.sh", "/usr/local/bin/zap.sh"]
+    category: api.scanner
+    description: OWASP ZAP (CLI -cmd mode and report import)
+    version_args: ["-version"]
+    help_args: ["-help"]
+    install:
+      method: apt
+      hint: "sudo apt install zaproxy"
+    capabilities: [passive_scan, active_scan, spider]
+    flags:
+      cmd_mode: ["-cmd"]
+      quick_url: ["-quickurl"]
+      quick_out: ["-quickout"]
+      quick_progress: ["-quickprogress"]
+      passive_scan: ["-scan"]
+      report_dir: ["-report-dir"]
+      short_name: ["-shortname"]
+      format: ["-format"]
+      port: ["-port"]
+      host: ["-host"]
+      api_key: ["-apikey"]
+      config: ["-config"]
+    notes: >
+      ZAP GUI features are not CLI-controllable. 0xDATE uses -cmd quick scans
+      (passive baseline) and imports ZAP JSON reports. Active ZAP scans against
+      targets require explicit operator configuration.
+
+  burp:
+    binary: burpsuite
+    category: api.scanner
+    description: Burp Suite (import/export workflows only)
+    version_args: []
+    help_args: []
+    install:
+      method: manual
+      hint: "Burp Suite Professional - GUI tool; 0xDATE imports its reports"
+    capabilities: []
+    flags: {}
+    notes: >
+      Burp Suite is a GUI tool. 0xDATE does not control the GUI. Supported
+      workflows: import Burp XML issue reports, import saved HTTP message
+      files, and (Pro + Montoya API extender) REST API import via a documented
+      adapter in integrations/burp/.
+
+  kiterunner:
+    binary: kr
+    category: api.discovery
+    description: Fast API route discovery (requires PortSwigger license)
+    version_args: ["-version"]
+    help_args: ["-h"]
+    install:
+      method: manual
+      hint: "Requires a PortSwigger license key (kr configure)"
+    capabilities: [api_route_discovery]
+    flags:
+      scan: ["scan"]
+      route_file: ["-A", "--routes"]
+      wordlist: ["-w", "--wordlist"]
+      context: ["--context"]
+      method: ["-m", "--method"]
+      output: ["-o", "--output"]
+    notes: Closed-source; adapter is implemented but the tool must be licensed by the operator.
+
+  curl:
+    binary: curl
+    category: web.fetch
+    description: HTTP client fallback
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: apt
+      hint: "sudo apt install curl"
+    capabilities: [http_fetch]
+    flags:
+      silent: ["-s", "--silent"]
+      show_error: ["-S", "--show-error"]
+      location: ["-L", "--location"]
+      max_time: ["--max-time"]
+      output: ["-o", "--output"]
+      include: ["-i", "--include"]
+      head: ["-I", "--head"]
+      user_agent: ["-A", "--user-agent"]
+
+  dig:
+    binary: dig
+    category: infra.dns
+    description: DNS lookup
+    version_args: ["-v"]
+    help_args: ["-h"]
+    install:
+      method: apt
+      hint: "sudo apt install dnsutils"
+    capabilities: [dns_lookup]
+    flags:
+      short: ["+short"]
+      no_timeout: ["+time=2"]
+      any: ["ANY"]
+
+  openssl:
+    binary: openssl
+    category: infra.tls
+    description: TLS certificate and protocol inspection
+    version_args: ["version"]
+    help_args: ["help"]
+    install:
+      method: apt
+      hint: "sudo apt install openssl"
+    capabilities: [tls_inspect]
+    flags:
+      s_client: ["s_client"]
+      connect: ["-connect"]
+      servername: ["-servername"]
+      x509: ["x509"]
+      no_out: ["-noout"]
+      dates: ["-dates"]
+      text: ["-text"]
+
+  tlsx:
+    binary: tlsx
+    category: infra.tls
+    description: TLS probing (projectdiscovery) - optional
+    version_args: ["-version"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install github.com/projectdiscovery/tlsx/cmd/tlsx@latest"
+    capabilities: [tls_probe]
+    flags: {}
+  # ---------------------------------------------------------------------------
+  # v0.2.0 additions (recon chains, port/service scanning, fingerprinting,
+  # directory discovery, parameter fuzzing). All flags are candidates and are
+  # verified against each installed tool's --help at runtime.
+  # ---------------------------------------------------------------------------
+
+  assetfinder:
+    binary: assetfinder
+    category: recon.subdomain
+    description: Passive subdomain enumeration (tomnomnom)
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install github.com/tomnomnom/assetfinder@latest"
+    capabilities: [subdomain_enum, passive]
+    flags: {}
+
+  amass:
+    binary: amass
+    category: recon.subdomain
+    description: In-depth DNS enumeration and asset discovery (OWASP Amass)
+    version_args: ["version"]
+    help_args: ["-help"]
+    install:
+      method: go
+      hint: "go install -v github.com/owasp-amass/amass/v4/...@master"
+    capabilities: [subdomain_enum, passive, active, dns_records]
+    flags:
+      enum_subcommand: ["enum"]
+      passive: ["-passive"]
+      domain: ["-d", "-domain"]
+      nocolor: ["-nocolor"]
+      timeout: ["-timeout"]
+    notes: Amass is slow; 0xDATE runs passive mode with a capped timeout.
+
+  findomain:
+    binary: findomain
+    category: recon.subdomain
+    description: Fast subdomain enumeration
+    version_args: ["-V"]
+    help_args: ["-h"]
+    install:
+      method: binary
+      hint: "https://github.com/Findomain/Findomain/releases"
+    capabilities: [subdomain_enum, passive]
+    flags:
+      target: ["-t", "--target"]
+      quiet: ["-q", "--quiet"]
+      output: ["-o", "--output"]
+
+  chaos:
+    binary: chaos
+    category: recon.subdomain
+    description: ProjectDiscovery chaos subdomain dataset
+    version_args: ["-version"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install -v github.com/projectdiscovery/chaos-client/cmd/chaos@latest"
+    capabilities: [subdomain_enum, passive]
+    flags: {}
+    notes: Requires a ProjectDiscovery API key (chaos -k). Adapter only; skipped without a key.
+
+  puredns:
+    binary: puredns
+    category: recon.dns
+    description: High-volume DNS resolution (wildcard-aware)
+    version_args: ["-version"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install github.com/d3mondev/puredns/v2@latest"
+    capabilities: [dns_resolve, bruteforce_dns]
+    flags: {}
+    notes: Requires resolver + wordlist files; adapter only in v0.2.x.
+
+  shuffledns:
+    binary: shuffledns
+    category: recon.dns
+    description: Brute-force DNS resolution (wildcard-aware)
+    version_args: ["-version"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install github.com/projectdiscovery/shuffledns/cmd/shuffledns@latest"
+    capabilities: [dns_resolve, bruteforce_dns]
+    flags: {}
+    notes: Adapter only in v0.2.x (requires resolver lists).
+
+  theHarvester:
+    binary: theHarvester
+    category: recon.osint
+    description: OSINT e-mail/host gathering
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: pip
+      hint: "pip install theHarvester"
+    capabilities: [osint_recon, subdomain_enum]
+    flags:
+      domain: ["-d", "--domain"]
+      sources: ["-b", "--source"]
+      quiet: ["-q", "--silent"]
+
+  naabu:
+    binary: naabu
+    category: infra.portscan
+    description: Fast port scanner (projectdiscovery)
+    version_args: ["-version"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install -v github.com/projectdiscovery/naabu/v2/cmd/naabu@latest"
+    capabilities: [port_scan]
+    flags:
+      host: ["-host"]
+      ports: ["-p", "-ports"]
+      top_ports: ["-top-ports"]
+      silent: ["-silent"]
+      json: ["-json"]
+      output: ["-o", "-output"]
+      rate: ["-rate"]
+      threads: ["-c", "-threads"]
+      timeout: ["-timeout"]
+
+  rustscan:
+    binary: rustscan
+    category: infra.portscan
+    description: Rust port scanner with nmap handoff
+    version_args: ["-V"]
+    help_args: ["-h"]
+    install:
+      method: binary
+      hint: "https://github.com/RustScan/RustScan/releases"
+    capabilities: [port_scan]
+    flags:
+      address: ["-a", "--address"]
+      timeout: ["--timeout"]
+      ranges: ["-r", "--ranges"]
+      nmap_args: ["--"]
+    notes: Arguments after "--" are passed to the internal nmap-like scanner.
+
+  masscan:
+    binary: masscan
+    category: infra.portscan
+    description: High-rate internet-scale scanner
+    version_args: ["--version"]
+    help_args: ["-h"]
+    install:
+      method: apt
+      hint: "sudo apt install masscan"
+    capabilities: [port_scan]
+    flags:
+      ports: ["-p", "--ports"]
+      rate: ["--rate"]
+      exclude: ["--exclude"]
+    notes: >
+      NOT auto-invoked by 0xDATE. Internet-scale rates are disruptive; use only
+      where appropriate and explicitly configured by the operator.
+
+  sslscan:
+    binary: sslscan
+    category: infra.tls
+    description: SSL/TLS cipher and protocol scanner
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: apt
+      hint: "sudo apt install sslscan"
+    capabilities: [tls_inspect]
+    flags: {}
+
+  testssl:
+    binary: testssl.sh
+    category: infra.tls
+    description: Comprehensive TLS configuration testing
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: git
+      hint: "git clone --depth 1 https://github.com/drwetter/testssl.sh && install testssl.sh"
+    capabilities: [tls_inspect]
+    flags: {}
+
+  whatweb:
+    binary: whatweb
+    category: web.fingerprint
+    description: Web technology fingerprinter
+    version_args: ["--version"]
+    help_args: ["--help"]
+    install:
+      method: apt
+      hint: "sudo apt install whatweb"
+    capabilities: [tech_detect]
+    flags:
+      log_json: ["--log-json"]
+      aggression: ["-a", "--aggression"]
+      no_color: ["--no-color"]
+      user_agent: ["--user-agent"]
+      timeout: ["--timeout", "-t"]
+      plugins: ["--plugins-directory"]
+
+  nikto:
+    binary: nikto
+    category: vuln.scan
+    description: Web server scanner
+    version_args: ["-Version"]
+    help_args: ["-Help"]
+    install:
+      method: apt
+      hint: "sudo apt install nikto"
+    capabilities: [vuln_scan, misconfig_scan]
+    flags:
+      # nikto's -Help lists "-host+" / "-timeout+" (the man page documents
+      # "-h"; both forms are kept as candidates and runtime-verified).
+      host: ["-host", "-h"]
+      port: ["-port", "-p"]
+      timeout: ["-timeout", "-Timeout"]
+      tuning: ["-Tuning"]
+      output: ["-o", "--output"]
+      no404: ["-no404"]
+      config: ["-config", "-Config"]
+
+  feroxbuster:
+    binary: feroxbuster
+    category: discovery.bruteforce
+    description: Fast content discovery (recursive)
+    version_args: ["-V"]
+    help_args: ["-h"]
+    install:
+      method: binary
+      hint: "https://github.com/epi052/feroxbuster/releases"
+    capabilities: [dir_bruteforce]
+    flags:
+      url: ["-u", "--url"]
+      wordlist: ["-w", "--wordlist"]
+      threads: ["-t", "--threads"]
+      rate: ["--rate"]
+      timeout: ["--timeout"]
+      silent: ["-s", "--silent"]
+      status_codes: ["-s", "--status-codes"]
+      no_recursion: ["-n", "--no-recursion"]
+      filter: ["-f", "--filter"]
+      extensions: ["-x", "--extensions"]
+
+  dirsearch:
+    binary: dirsearch
+    category: discovery.bruteforce
+    description: Web URL and path fuzzer
+    version_args: ["--version"]
+    help_args: ["-h"]
+    install:
+      method: pip
+      hint: "pip install dirsearch"
+    capabilities: [dir_bruteforce]
+    flags:
+      url: ["-u", "--url"]
+      wordlist: ["-w", "--wordlist"]
+      quiet: ["-q", "--quiet"]
+      timeout: ["-t", "--timeout"]
+      format: ["-f", "--format"]
+      extensions: ["-e", "--extensions"]
+
+  gobuster:
+    binary: gobuster
+    category: discovery.bruteforce
+    description: Directory/file/DNS bruteforcer
+    version_args: ["-v", "--version"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install github.com/OJ/gobuster/v3@latest"
+    capabilities: [dir_bruteforce]
+    flags:
+      dir_subcommand: ["dir"]
+      url: ["-u", "--url"]
+      wordlist: ["-w", "--wordlist"]
+      silent: ["-s", "--silent"]
+      threads: ["-t", "--threads"]
+      extensions: ["-x", "--extensions"]
+      status_codes: ["-s", "--status-codes"]
+      no_progress: ["--no-progress"]
+
+  dirb:
+    binary: dirb
+    category: discovery.bruteforce
+    description: Web content scanner (legacy)
+    version_args: []
+    help_args: []
+    install:
+      method: apt
+      hint: "sudo apt install dirb"
+    capabilities: [dir_bruteforce]
+    flags: {}
+    notes: Legacy tool; 0xDATE prefers feroxbuster/dirsearch/gobuster/ffuf.
+
+  x8:
+    binary: x8
+    category: discovery.params
+    description: HTTP parameter fuzzer (Sh311)
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: git
+      hint: >
+        pip install x8 installs an UNRELATED tool (manifest CLI, v0.0.4x).
+        The parameter fuzzer is https://github.com/Sh311/x8 (install from
+        source; its PyPI build is broken). 0xDATE uses x8 only when present
+        and help-verifiable; arjun is the default param-discovery tool.
+    capabilities: [param_bruteforce]
+    flags:
+      url: ["-u", "--url"]
+      wordlist: ["-w", "--wordlist"]
+      method: ["-m", "--method"]
+      data: ["-d", "--data"]
+      headers: ["-H", "--header"]
+      timeout: ["-t", "--timeout"]
+
+  gospider:
+    binary: gospider
+    category: recon.crawl
+    description: Fast web spider (golang)
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install github.com/lc/gospider@latest"
+    capabilities: [crawl]
+    flags:
+      url: ["-u", "--url"]
+      depth: ["-d", "--depth"]
+      no_color: ["-c", "--no-color"]
+      sitemap: ["-s", "--sitemap"]
+
+  hakrawler:
+    binary: hakrawler
+    category: recon.crawl
+    description: Fast link finder (hakluke)
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: go
+      hint: "go install github.com/hakluke/hakrawler@latest"
+    capabilities: [crawl]
+    flags:
+      url: ["-u", "--url"]
+      depth: ["-d", "--depth"]
+      subs: ["-subs"]
+      plain: ["-plain"]
+      insecure: ["-insecure"]
+
+  wfuzz:
+    binary: wfuzz
+    category: discovery.bruteforce
+    description: Web application fuzzer
+    version_args: ["--version"]
+    help_args: ["-h"]
+    install:
+      method: pip
+      hint: "pip install wfuzz"
+    capabilities: [dir_bruteforce, param_bruteforce]
+    flags:
+      url: ["-u", "--url"]
+      wordlist: ["-w", "--wordlist"]
+      payload_placeholder: ["-z"]
+      threads: ["-p", "--processes"]
+      timeout: ["--timeout"]
+
+  corsy:
+    binary: corsy
+    category: api.cors
+    description: CORS misconfiguration scanner
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: pip
+      hint: "pip install corsy"
+    capabilities: [cors_scan]
+    flags:
+      url: ["-u", "--url"]
+      threads: ["-t", "--threads"]
+      output: ["-o", "--output"]
+      timeout: ["--timeout"]
+      proxy: ["--proxy"]
+
+  linkfinder:
+    binary: linkfinder
+    category: js.extract
+    description: Endpoint extractor from JavaScript (legacy; built-in extractor covers)
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: pip
+      hint: "pip install linkfinder (upstream unmaintained; 0xDATE built-in extractor is the default)"
+    capabilities: [js_urls]
+    flags: {}
+    notes: Upstream Go module no longer builds on modern Go; 0xDATE's built-in + jsluice cover this.
+
+  secretfinder:
+    binary: SecretFinder
+    category: js.secrets
+    description: Client-side secret extraction (m4ll0k)
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: pip
+      hint: "pip install SecretFinder (optional; jsluice + built-in cover this)"
+    capabilities: [js_secrets]
+    flags: {}
+
+  webanalyze:
+    binary: webanalyze
+    category: web.fingerprint
+    description: Web server analysis and fingerprinting (ruby)
+    version_args: ["-h"]
+    help_args: ["-h"]
+    install:
+      method: gem
+      hint: "gem install webanalyze (optional)"
+    capabilities: [tech_detect]
+    flags: {}

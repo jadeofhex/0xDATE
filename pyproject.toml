@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zeroxdate"
+version = "0.3.1"
+description = "0xDATE - Autonomous Web Application Security Research and Penetration Testing Framework"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "0xDATE Project" }]
+keywords = ["security", "pentest", "web-application", "automation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+dependencies = [
+    "pydantic>=2.5",
+    "typer>=0.9",
+    "rich>=13.0",
+    "httpx>=0.26",
+    "SQLAlchemy>=2.0",
+    "PyYAML>=6.0",
+    "Jinja2>=3.1",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.0",
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.40"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+0xDATE = "zeroxdate.cli:main"
+0xdate = "zeroxdate.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["zeroxdate*"]
+
+[tool.setuptools.package-data]
+zeroxdate = ["reporting/templates/*.html", "reporting/templates/*.md.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: tests that require external tools or network to a local mock app",
+]

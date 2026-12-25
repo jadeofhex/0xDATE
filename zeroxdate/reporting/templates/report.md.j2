@@ -1,0 +1,139 @@
+# 0xDATE Security Assessment Report
+
+- **Scan ID:** `{{ scan_id }}`
+- **Target:** {{ target }}
+- **Profile:** {{ profile }}
+- **Status:** {{ status }}
+- **Started:** {{ started_at }} (duration {{ duration_s }}s)
+- **Generated:** {{ generated_at }}
+
+## Summary
+
+| Metric | Value |
+|---|---|
+| Confirmed findings | {{ confirmed|length }} |
+| Potential leads | {{ leads|length }} |
+| Endpoints discovered | {{ stats.endpoints }} |
+| API endpoints | {{ stats.api_endpoints }} |
+| JS files | {{ stats.js_files }} |
+| HTTP requests sent | {{ stats.requests }} |
+
+{% if fingerprint %}
+## Technology fingerprint
+
+{% for k, v in fingerprint.items() %}{% if v and k not in ("headers", "auth_indicators", "exposed_services", "observed_at", "url", "host", "confidence") %}- **{{ k }}:** {{ v }}
+{% endif %}{% endfor %}{% if fingerprint.auth_indicators %}- **auth indicators:** {{ fingerprint.auth_indicators|join(", ") }}
+{% endif %}
+{% endif %}
+## Confirmed findings ({{ confirmed|length }})
+
+{% if not confirmed %}
+_No findings were confirmed by reproducible validation in this scan. A scanner alert is never automatically a confirmed vulnerability._
+{% endif %}
+{% for f in confirmed %}
+### [{{ f.severity.value|upper }}] {{ f.title }}
+
+- **Status:** CONFIRMED · **Confidence:** {{ f.confidence.value }} · **Category:** `{{ f.category }}`
+- **Asset:** {{ f.asset }}{% if f.endpoint %} · **Endpoint:** `{{ f.endpoint }}`{% endif %}
+
+{% if f.description %}{{ f.description }}
+
+{% endif %}{% if f.technical_details %}**Technical details:**
+
+```
+{{ f.technical_details }}
+```
+
+{% endif %}{% if f.repro_steps %}**Reproduction:**
+
+{% for step in f.repro_steps %}{{ loop.index }}. `{{ step }}`
+{% endfor %}
+{% endif %}{% if f.expected_behavior %}**Expected:** {{ f.expected_behavior }}
+{% endif %}{% if f.observed_behavior %}**Observed:** {{ f.observed_behavior }}
+{% endif %}{% if f.impact %}**Impact:** {{ f.impact }}
+{% endif %}{% if f.remediation %}**Remediation:** {{ f.remediation }}
+{% endif %}{% if f.cvss_vector %}**CVSS:** `{{ f.cvss_vector }}`
+{% endif %}{% if f.validator_notes %}**Validation:** {{ f.validator_notes }}
+{% endif %}{% if f.references %}**References:** {{ f.references|join(", ") }}
+{% endif %}
+{% endfor %}
+
+## Potential leads — not confirmed ({{ leads|length }})
+
+_These are indicators requiring manual verification. 0xDATE does not promote correlated
+indicators or scanner alerts to confirmed vulnerabilities without reproducible evidence._
+
+{% if not leads %}
+_No leads recorded._
+{% endif %}
+{% for f in leads %}
+### [{{ f.severity.value|upper }}][LEAD] {{ f.title }}
+
+- **Confidence:** {{ f.confidence.value }} · **Category:** `{{ f.category }}` · **Asset:** {{ f.asset }}{% if f.endpoint %} · **Endpoint:** `{{ f.endpoint }}`{% endif %}
+
+{% if f.description %}{{ f.description }}
+
+{% endif %}{% if f.technical_details %}```
+{{ f.technical_details }}
+```
+
+{% endif %}{% if f.repro_steps %}**Manual verification steps:**
+
+{% for step in f.repro_steps %}{{ loop.index }}. `{{ step }}`
+{% endfor %}
+{% endif %}
+{% endfor %}
+
+## Endpoint inventory (top 50 of {{ endpoints|length }})
+
+| URL | Method | Status | Class | API | Sources | Priority |
+|---|---|---|---|---|---|---|
+{% for ep in endpoints[:50] %}
+| `{{ ep.url }}` | {{ ep.method }} | {{ ep.status if ep.status is not none else "-" }} | {{ ep.classification.value }} | {{ "yes" if ep.is_api else "" }} | {{ ep.sources|map(attribute="value")|join(", ") }} | {{ "%.1f"|format(ep.priority) }} |
+{% endfor %}
+
+## JavaScript analysis ({{ js_analyses|length }} analyzed)
+
+{% if js_analyses %}
+| File | Endpoints | Secrets | Deps | Source/sink leads |
+|---|---|---|---|---|
+{% for a in js_analyses[:30] %}
+| `{{ a.js_url }}` | {{ a.endpoints|length }} | {{ a.secrets|length }} | {{ a.dependencies|length }} | {{ a.source_sink|length }} |
+{% endfor %}
+{% if secret_leads %}
+
+### Secret leads (unvalidated)
+
+| Kind | Redacted | File | Line | Tool |
+|---|---|---|---|---|
+{% for s in secret_leads[:30] %}
+| {{ s.kind }} | `{{ s.value_redacted }}` | `{{ s.file_url or s.local_path }}` | {{ s.line }} | {{ s.tool.value }} |
+{% endfor %}
+{% endif %}
+{% else %}
+_No JavaScript analysis recorded._
+{% endif %}
+
+## Correlation threads ({{ correlations|length }})
+
+{% for c in correlations[:20] %}
+- **{{ c.summary }}** — {% for node in c.chain %}{{ node.kind }}:{{ node.label }}{% if not loop.last %} → {% endif %}{% endfor %}
+
+{% endfor %}{% if not correlations %}
+_No correlation records._
+{% endif %}
+
+## Methodology & limitations
+
+- **Scope:** only explicitly authorized systems were tested; centralized scope enforcement
+  (in/out rules, per-redirect-hop validation) guarded every request.
+- **Profile:** `{{ profile }}`. Active probing runs only under the `active` profile with
+  throttling and stop conditions. No destructive operations; write probes require explicit configuration.
+- **Validation policy:** scanner alerts and correlated indicators are LEADS; CONFIRMED requires
+  a reproducible check with captured evidence.
+- **WAF policy:** detection is informational; no bypass/evasion/stealth automation is implemented.
+- **Tooling:** external tool flags are verified against installed `--help` output; unverifiable
+  flags are dropped and logged; missing tools are reported, never silently ignored.
+
+---
+_Generated by 0xDATE v{{ version }} · scan `{{ scan_id }}` · {{ generated_at }}_

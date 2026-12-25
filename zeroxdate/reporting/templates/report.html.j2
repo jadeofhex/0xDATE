@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0xDATE Report — {{ scan_id }}</title>
+<style>
+  :root {
+    --bg: #0b1120; --panel: #111a2e; --panel2: #16213c; --border: #24304d;
+    --text: #e2e8f0; --dim: #94a3b8; --accent: #38bdf8; --green: #4ade80;
+    --red: #f87171; --yellow: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         line-height: 1.55; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
+  header.brand { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--border);
+                 padding-bottom: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+  .logo { font-size: 26px; font-weight: 800; letter-spacing: 1px; color: var(--accent); }
+  .logo span { color: var(--text); }
+  .meta { color: var(--dim); font-size: 13px; }
+  h2 { font-size: 19px; margin: 34px 0 12px; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  h3 { font-size: 15px; margin: 18px 0 8px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card .num { font-size: 26px; font-weight: 700; }
+  .card .lbl { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0 20px; }
+  th { text-align: left; color: var(--dim); font-weight: 600; padding: 7px 9px; border-bottom: 1px solid var(--border);
+       text-transform: uppercase; font-size: 11px; letter-spacing: .5px; }
+  td { padding: 7px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: var(--panel2); }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+           text-transform: uppercase; letter-spacing: .5px; color: #0b1120; }
+  .sev-critical { background: #dc2626; color: #fff; }
+  .sev-high { background: #ea580c; color: #fff; }
+  .sev-medium { background: #d97706; }
+  .sev-low { background: #2563eb; color: #fff; }
+  .sev-info { background: #64748b; color: #fff; }
+  .sev-none { background: #334155; color: #fff; }
+  .status-confirmed { color: var(--green); font-weight: 700; }
+  .status-lead { color: var(--yellow); font-weight: 700; }
+  .finding { background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+             border-radius: 8px; padding: 16px 18px; margin: 14px 0; }
+  .finding.confirmed { border-left-color: var(--green); }
+  .finding.lead { border-left-color: var(--yellow); }
+  .finding h4 { margin: 0 0 6px; font-size: 15px; }
+  .finding .sub { color: var(--dim); font-size: 12px; margin-bottom: 10px; }
+  .kv { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; font-size: 13px; margin: 8px 0; }
+  .kv .k { color: var(--dim); }
+  pre { background: #0a0f1d; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px;
+        font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  ol.repro { margin: 6px 0 6px 20px; padding: 0; font-size: 13px; }
+  .note { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+          padding: 12px 16px; font-size: 13px; color: var(--dim); margin: 14px 0; }
+  .chain { font-size: 12px; color: var(--dim); margin: 4px 0; }
+  .chain b { color: var(--text); }
+  footer { margin-top: 50px; color: var(--dim); font-size: 12px; border-top: 1px solid var(--border); padding-top: 14px; }
+  .pill { font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="brand">
+  <div class="logo">0x<span>DATE</span></div>
+  <div class="meta">Autonomous Web Application Security Research &amp; Penetration Testing Framework</div>
+</header>
+
+<div class="meta">
+  <b>Scan:</b> {{ scan_id }} &nbsp;·&nbsp;
+  <b>Target:</b> {{ target }} &nbsp;·&nbsp;
+  <b>Profile:</b> {{ profile }} &nbsp;·&nbsp;
+  <b>Status:</b> {{ status }} &nbsp;·&nbsp;
+  <b>Started:</b> {{ started_at }} &nbsp;·&nbsp;
+  <b>Duration:</b> {{ duration_s }}s &nbsp;·&nbsp;
+  <b>Generated:</b> {{ generated_at }}
+</div>
+
+<div class="cards">
+  <div class="card"><div class="num" style="color:var(--green)">{{ confirmed|length }}</div><div class="lbl">Confirmed</div></div>
+  <div class="card"><div class="num" style="color:var(--yellow)">{{ leads|length }}</div><div class="lbl">Potential leads</div></div>
+  <div class="card"><div class="num">{{ stats.endpoints }}</div><div class="lbl">Endpoints</div></div>
+  <div class="card"><div class="num">{{ stats.api_endpoints }}</div><div class="lbl">API endpoints</div></div>
+  <div class="card"><div class="num">{{ stats.js_files }}</div><div class="lbl">JS files</div></div>
+  <div class="card"><div class="num">{{ stats.requests }}</div><div class="lbl">HTTP requests</div></div>
+</div>
+
+{% if fingerprint %}
+<h2>Technology fingerprint</h2>
+<div class="note">
+  {% for k, v in fingerprint.items() %}
+    {% if v and k not in ("headers", "auth_indicators", "exposed_services", "observed_at", "url", "host", "confidence") %}
+      <span class="pill">{{ k }}: {{ v }}</span>&nbsp;
+    {% endif %}
+  {% endfor %}
+  {% if fingerprint.auth_indicators %}<br><br>Auth indicators: {{ fingerprint.auth_indicators|join(", ") }}{% endif %}
+</div>
+{% endif %}
+
+<h2>Confirmed findings ({{ confirmed|length }})</h2>
+{% if not confirmed %}
+<div class="note">No findings were confirmed by reproducible validation in this scan.
+A scanner alert is never automatically a confirmed vulnerability.</div>
+{% endif %}
+{% for f in confirmed %}
+<div class="finding confirmed">
+  <h4>{{ f.title }}</h4>
+  <div class="sub">
+    <span class="badge sev-{{ f.severity.value }}">{{ f.severity.value }}</span>
+    <span class="status-confirmed">CONFIRMED</span> ·
+    confidence: {{ f.confidence.value }} · category: {{ f.category }} ·
+    asset: {{ f.asset }} · tool: {{ f.source_tool.value }}
+    {% if f.cvss_vector %} · CVSS: {{ f.cvss_vector }}{% endif %}
+  </div>
+  {% if f.description %}<div class="kv"><div class="k">Description</div><div>{{ f.description }}</div></div>{% endif %}
+  {% if f.technical_details %}<div class="kv"><div class="k">Technical details</div><div><pre>{{ f.technical_details }}</pre></div></div>{% endif %}
+  {% if f.repro_steps %}
+    <div class="kv"><div class="k">Reproduction</div><div><ol class="repro">
+    {% for step in f.repro_steps %}<li><code>{{ step }}</code></li>{% endfor %}
+    </ol></div></div>
+  {% endif %}
+  {% if f.expected_behavior or f.observed_behavior %}
+  <div class="kv">
+    {% if f.expected_behavior %}<div class="k">Expected</div><div>{{ f.expected_behavior }}</div>{% endif %}
+    {% if f.observed_behavior %}<div class="k">Observed</div><div>{{ f.observed_behavior }}</div>{% endif %}
+  </div>
+  {% endif %}
+  {% if f.impact %}<div class="kv"><div class="k">Impact</div><div>{{ f.impact }}</div></div>{% endif %}
+  {% if f.remediation %}<div class="kv"><div class="k">Remediation</div><div>{{ f.remediation }}</div></div>{% endif %}
+  {% if f.validator_notes %}<div class="kv"><div class="k">Validation</div><div>{{ f.validator_notes }}</div></div>{% endif %}
+  {% if f.references %}<div class="kv"><div class="k">References</div><div>{{ f.references|join(", ") }}</div></div>{% endif %}
+  {% if f.evidence_ids %}<div class="kv"><div class="k">Evidence</div><div>{% for e in f.evidence_ids %}<code>{{ e }}</code> {% endfor %}</div></div>{% endif %}
+</div>
+{% endfor %}
+
+<h2>Potential leads — not confirmed ({{ leads|length }})</h2>
+<div class="note">These are indicators that require manual verification. 0xDATE does not
+promote correlated indicators or scanner alerts to confirmed vulnerabilities without
+reproducible validation evidence.</div>
+{% if not leads %}<div class="note">No leads recorded.</div>{% endif %}
+{% for f in leads %}
+<div class="finding lead">
+  <h4>{{ f.title }}</h4>
+  <div class="sub">
+    <span class="badge sev-{{ f.severity.value }}">{{ f.severity.value }}</span>
+    <span class="status-lead">LEAD</span> ·
+    confidence: {{ f.confidence.value }} · category: {{ f.category }} ·
+    asset: {{ f.asset }}{% if f.endpoint %} · endpoint: <code>{{ f.endpoint }}</code>{% endif %} ·
+    tool: {{ f.source_tool.value }}
+  </div>
+  {% if f.description %}<div class="kv"><div class="k">Description</div><div>{{ f.description }}</div></div>{% endif %}
+  {% if f.technical_details %}<div class="kv"><div class="k">Details</div><div><pre>{{ f.technical_details }}</pre></div></div>{% endif %}
+  {% if f.repro_steps %}
+    <div class="kv"><div class="k">Verify manually</div><div><ol class="repro">
+    {% for step in f.repro_steps %}<li><code>{{ step }}</code></li>{% endfor %}
+    </ol></div></div>
+  {% endif %}
+  {% if f.remediation %}<div class="kv"><div class="k">If confirmed</div><div>{{ f.remediation }}</div></div>{% endif %}
+  {% if f.evidence_ids %}<div class="kv"><div class="k">Evidence</div><div>{% for e in f.evidence_ids %}<code>{{ e }}</code> {% endfor %}</div></div>{% endif %}
+</div>
+{% endfor %}
+
+{% if other %}
+<h2>Other findings ({{ other|length }})</h2>
+<table>
+  <tr><th>ID</th><th>Status</th><th>Severity</th><th>Title</th></tr>
+  {% for f in other %}
+  <tr><td><code>{{ f.id }}</code></td><td>{{ f.status.value }}</td>
+      <td><span class="badge sev-{{ f.severity.value }}">{{ f.severity.value }}</span></td>
+      <td>{{ f.title }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2>Endpoint inventory (top {{ [endpoints|length, 100]|min }} of {{ endpoints|length }})</h2>
+<table>
+  <tr><th>URL</th><th>Method</th><th>Status</th><th>Class</th><th>Type</th><th>Sources</th><th>Priority</th></tr>
+  {% for ep in endpoints[:100] %}
+  <tr>
+    <td><code>{{ ep.url }}</code>{% if ep.params %}<br><span class="pill">params: {{ ep.params.keys()|join(", ") }}</span>{% endif %}</td>
+    <td>{{ ep.method }}</td>
+    <td>{{ ep.status if ep.status is not none else "-" }}</td>
+    <td>{{ ep.classification.value }}</td>
+    <td>{{ "API" if ep.is_api else "" }}</td>
+    <td>{% for s in ep.sources %}<span class="pill">{{ s.value }}</span> {% endfor %}</td>
+    <td>{{ "%.1f"|format(ep.priority) }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>JavaScript analysis ({{ js_files|length }} files, {{ js_analyses|length }} analyzed)</h2>
+{% if js_analyses %}
+<table>
+  <tr><th>File</th><th>Endpoints</th><th>Secrets</th><th>Deps</th><th>Source/sink leads</th><th>Confidence</th></tr>
+  {% for a in js_analyses[:50] %}
+  <tr>
+    <td><code>{{ a.js_url }}</code></td>
+    <td>{{ a.endpoints|length }}</td>
+    <td>{{ a.secrets|length }}</td>
+    <td>{{ a.dependencies|length }}</td>
+    <td>{{ a.source_sink|length }}</td>
+    <td>{{ a.confidence.value }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% if secret_leads %}
+<h3>Secret leads (unvalidated — validate before reporting)</h3>
+<table>
+  <tr><th>Kind</th><th>Redacted value</th><th>File</th><th>Line</th><th>Tool</th><th>Confidence</th></tr>
+  {% for s in secret_leads[:40] %}
+  <tr><td>{{ s.kind }}</td><td><code>{{ s.value_redacted }}</code></td>
+      <td><code>{{ s.file_url or s.local_path }}</code></td><td>{{ s.line }}</td>
+      <td>{{ s.tool.value }}</td><td>{{ s.confidence.value }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% else %}
+<div class="note">No JavaScript analysis recorded for this scan.</div>
+{% endif %}
+
+<h2>Correlation threads ({{ correlations|length }})</h2>
+{% if correlations %}
+{% for c in correlations[:30] %}
+<div class="chain">
+  <b>{{ c.summary }}</b><br>
+  {% for node in c.chain %}{{ node.kind }}: {{ node.label }} {% if not loop.last %}&rarr;{% endif %}{% endfor %}
+</div>
+{% endfor %}
+{% else %}
+<div class="note">No correlation records.</div>
+{% endif %}
+
+{% if tls %}
+<h2>TLS</h2>
+<div class="note">
+  Protocols: {{ tls.protocols|join(", ") or "unknown" }} ·
+  Not after: {{ tls.not_after or "unknown" }} ·
+  Subject: {{ tls.subject or "unknown" }}
+</div>
+{% endif %}
+
+<h2>Evidence index ({{ evidence|length }})</h2>
+{% if evidence %}
+<table>
+  <tr><th>ID</th><th>Kind</th><th>Title</th><th>Path</th></tr>
+  {% for e in evidence[:100] %}
+  <tr><td><code>{{ e.id }}</code></td><td>{{ e.kind }}</td><td>{{ e.title }}</td>
+      <td><code>{{ e.path or "(inline)" }}</code></td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="note">No evidence records.</div>
+{% endif %}
+
+<h2>Methodology &amp; limitations</h2>
+<div class="note">
+  <p><b>Scope:</b> only systems explicitly authorized by the operator were tested. All requests
+  passed centralized scope enforcement (in/out rules, per-redirect-hop validation).</p>
+  <p><b>Profiles:</b> {{ profile }} profile. Active probing (SQLi/XSS engines, rate-limit probes)
+  runs only under the <code>active</code> profile with throttling and stop conditions. Nothing
+  destructive was performed; write probes require explicit configuration.</p>
+  <p><b>Validation policy:</b> scanner alerts and correlated indicators are recorded as
+  <span class="status-lead">LEADS</span>. Findings are marked
+  <span class="status-confirmed">CONFIRMED</span> only when a reproducible check with captured
+  evidence demonstrated the behavior.</p>
+  <p><b>WAF policy:</b> WAF detection is informational. 0xDATE implements no bypass, evasion,
+  or stealth automation.</p>
+  <p><b>Tooling:</b> flags passed to external tools are verified against each installed tool's
+  actual <code>--help</code> output; unverifiable flags are dropped and logged. Missing tools are
+  reported, never silently ignored.</p>
+</div>
+
+<footer>
+  Generated by 0xDATE v{{ version }} · scan {{ scan_id }} · {{ generated_at }} ·
+  Raw tool output preserved under <code>raw/</code>, curated evidence under <code>evidence/</code>.
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# 0xDATE testing profiles — v0.3: RAW ONLY.
+#
+# The safe/active profile split was REMOVED in v0.3 per operator direction:
+# 0xDATE now runs RAW by default — every non-destructive check is enabled and
+# every tool invocation + finding prints to the terminal live.
+#
+# This file is kept for documentation and backward compatibility only.
+# The `profile` config key is accepted but no longer changes behavior.
+#
+# What "RAW" enables (always on):
+#   - full nuclei tag set (exposures, misconfig, default-logins, panels,
+#     tech-detect, vuln, cve, takeover) — destructive/dos/intrusive template
+#     classes remain EXCLUDED (permanent rule)
+#   - sqlmap (capped: level 2, risk 1, technique BEQS, forbidden-flag policy)
+#   - dalfox XSS scanning (capped targets, throttled)
+#   - arjun/x8 parameter discovery (capped endpoints, throttled)
+#   - NoSQL operator-injection READ probes on login-like endpoints
+#   - IDOR/BOLA comparison on GET object references (read-only)
+#   - bounded rate-limit probing
+#   - documented non-destructive access-control route variations
+#   - larger wordlist selection
+#
+# Permanent rules (never change, even in RAW mode):
+#   - no destructive operations (data modification, account creation,
+#     messages, service disruption) without explicit per-scan operator
+#     authorization via allow_write_probes AND they remain heavily gated
+#   - no WAF bypass / evasion / stealth
+#   - no exploitation automation; findings are leads until a human confirms
+#   - scope enforcement on every request, including redirect hops
+
+profiles:
+  raw:
+    description: "The only mode (v0.3+): all non-destructive checks, live output."
+    destructive: false
+    write_probes: false   # only with explicit allow_write_probes opt-in
+    injection_engines: true

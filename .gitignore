@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+results/
+logs/
+data/0xdate.db
+data/*.db
+data/tool_cache.json
+data/help_cache.json
+venv/
+nohup.out
+raw/
+data/raw/

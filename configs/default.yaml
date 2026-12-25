@@ -1,0 +1,28 @@
+# 0xDATE default configuration.
+# Layering: built-in defaults < this file < --config file < env vars < CLI flags.
+
+scan:
+  profile: active          # v0.3: RAW only (all non-destructive checks); key kept for compatibility
+  concurrency: 10          # max concurrent HTTP requests / tool threads
+  rate_limit: 10.0         # global requests-per-second cap (conservative default)
+  request_timeout: 15.0    # per-request timeout (seconds)
+  tool_timeout: 300.0      # per-tool-invocation timeout (seconds)
+  max_duration_s: 0        # 0 = unlimited
+  max_requests: 0          # 0 = unlimited
+  output_dir: results      # scan results root
+  browser: true            # use playwright when available
+  subdomain_scan: true     # subfinder on domain targets
+  port_scan: false         # nmap only when explicitly enabled (--port-scan)
+  allow_write_probes: false  # probes that could modify data (never without explicit opt-in)
+  allow_private_targets: false
+  engines:
+    js: true
+    endpoint: true
+    api: true
+    web: true
+  # targets: []            # can also list default targets here
+  # scope_in: []           # extra in-scope rules (domain / CIDR / url prefix)
+  # scope_out: []          # out-of-scope rules (always win)
+
+# Tool behavior is configured centrally in configs/tools.yaml.
+# Testing profiles are documented in configs/profiles.yaml.

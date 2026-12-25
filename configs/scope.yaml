@@ -1,0 +1,25 @@
+# 0xDATE scope configuration reference.
+#
+# Scope is enforced CENTRALLY by zeroxdate.core.scope_manager.ScopeManager:
+#   - every HTTP request passes check_url() (including each redirect hop)
+#   - every URL handed to an external tool passes guard_tool_target()
+#   - out-of-scope rules ALWAYS win over in-scope rules
+#
+# Rule syntax:
+#   example.com            -> example.com and all subdomains
+#   *.example.com          -> example.com and all subdomains (same semantics)
+#   10.0.0.0/8             -> IPv4/IPv6 CIDR range (literal IPs)
+#   https://x.com/admin    -> path-prefixed URLs only
+#
+# The primary target (-u URL) automatically adds its host + subdomains as
+# in-scope. Use --scope-in / --scope-out (or scope_in / scope_out in config)
+# for additional rules. Private/loopback targets require --allow-private-target
+# or an explicit scope rule naming them.
+#
+# This file documents the defaults; actual rules come from CLI/config per scan.
+
+scope:
+  # Rules are per-scan; nothing is globally authorized by this file.
+  enforce_redirect_validation: true
+  block_private_by_default: true
+  out_of_scope_wins: true

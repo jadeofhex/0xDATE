@@ -1,0 +1,16 @@
+# 0xDATE core runtime dependencies (Python >= 3.11)
+pydantic>=2.5
+typer>=0.9
+rich>=13.0
+httpx>=0.26
+SQLAlchemy>=2.0
+PyYAML>=6.0
+Jinja2>=3.1
+beautifulsoup4>=4.12
+lxml>=5.0
+psutil>=5.9
+
+# Optional (install when needed):
+# playwright>=1.40        # dynamic JS analysis / browser crawling
+# pytest>=8.0             # test suite
+# pytest-asyncio>=0.23    # async tests
