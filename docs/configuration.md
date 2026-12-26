@@ -108,3 +108,51 @@ extractors, all tool orchestration against the target) continues to work.
 `configs/tools.yaml` is the central registry: binary (+ candidate paths), version/help
 args, capabilities, candidate flags per capability, forbidden flags, profile maps, and
 install hints. See [tools.md](tools.md).
+
+## Wordlists (v0.4)
+
+Curated, provenance-tracked wordlists power directory/file, parameter and API
+enumeration. Resolution order per list:
+
+1. **Local SecLists checkout** — auto-detected at `~/SecLists` (override:
+   `wordlists_seclists_dir`). Richest source; no network needed.
+2. **Download cache** — `data/wordlists/external/` (gitignored). Lists are
+   fetched from the official SecLists repository and verified against
+   SHA-256 hashes baked into the manifest; a hash mismatch refuses the list.
+   `provenance.json` records URL, hash, line count and license (CC BY-SA 3.0)
+   per list.
+3. **Bundled lists** — `data/wordlists/*.txt` ship with 0xDATE; always the
+   offline fallback.
+
+Keys (under `scan:`):
+
+| key | default | meaning |
+|---|---|---|
+| `wordlists_deep` | `false` | add DirBuster-2007 small/medium + large API lists (much longer runs) |
+| `wordlists_max_entries` | `40000` | merged route-discovery budget (dedup across lists) |
+| `wordlists_seclists_dir` | `""` | local SecLists path (auto-detect when empty) |
+| `wordlists_external` | `[]` | explicit opt-in extra lists: `[{name, url, expected_sha256}]` |
+
+## Payload folder & injection probing (v0.4)
+
+`payload_dir` points at a PATT-style payload catalog (default: auto-detect
+`~/Desktop/PayloadsAllTheThings`). 0xDATE extracts **detection-only** payloads
+from it: known probe categories only, evasion/bypass material excluded, a
+destructive/weaponized token blocklist filters the rest, and per-category caps
+bound probe volume.
+
+| key | default | meaning |
+|---|---|---|
+| `payload_dir` | `""` | payload folder (auto-detect when empty) |
+| `injection_probe` | `true` | run the built-in injection prober |
+| `injection_probe_budget` | `300` | max probe requests per scan |
+| `injection_probe_max_endpoints` | `25` | endpoints probed per scan |
+| `probes_per_param` | `6` | detection probes per parameter |
+| `patt_max_per_category` | `12` | folder payloads kept per category |
+| `param_fuzz` | `true` | hidden-parameter fuzzing (ffuf + Burp names) |
+| `param_fuzz_max_endpoints` | `4` | endpoints fuzzed |
+| `param_fuzz_list_cap` | `1200` | parameter-name list cap per endpoint |
+
+Probes are single-request, non-destructive detection probes (error markers,
+unique canaries, harmless echoes). Findings are always LEADs with location,
+access method and exploitation-potential notes; a human confirms everything.

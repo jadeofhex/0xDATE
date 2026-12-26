@@ -13,3 +13,6 @@ venv/
 nohup.out
 raw/
 data/raw/
+
+# curated wordlist download cache (runtime, re-fetchable)
+data/wordlists/external/

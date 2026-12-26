@@ -34,27 +34,38 @@ def run(coro):
 
 
 class TestWordlistManager:
-    def test_bundled_selection_safe_vs_active(self):
+    def test_selection_includes_baseline_and_roles(self):
+        # v0.4: RAW mode - selection no longer branches on profile; the
+        # baseline + curated roles (dirs/files/backups/api/params) are all
+        # selected. offline=True keeps the test hermetic (no downloads).
         from zeroxdate.core.wordlist_manager import WordlistManager
 
         wm = WordlistManager()
-        safe = {w.name for w in wm.select(None, TestingProfile.SAFE)}
-        active = {w.name for w in wm.select(None, TestingProfile.ACTIVE)}
-        assert {"common-paths", "backups"} <= safe
-        assert {"api-routes", "parameters"} <= active
-        assert active >= safe or len(active) >= len(safe)
+        safe = wm.select(None, TestingProfile.SAFE, offline=True)
+        active = wm.select(None, TestingProfile.ACTIVE, offline=True)
+        roles = {w.role for w in active}
+        assert {"common", "backups", "api", "params"} <= roles
+        names = {w.name for w in active}
+        assert "common-paths" in names
+        assert {"backups", "api-routes", "burp-parameter-names",
+                "parameters"} & names  # curated or bundled fallbacks
+        assert len(active) == len(safe)  # RAW: no profile branching
 
     def test_provenance_recorded(self):
         from zeroxdate.core.wordlist_manager import WordlistManager
 
         wm = WordlistManager()
-        infos = wm.select(None, TestingProfile.ACTIVE)
+        infos = wm.select(None, TestingProfile.ACTIVE, offline=True)
         assert infos
         for w in infos:
             assert len(w.sha256) == 64
             assert w.entries > 0
             rec = w.record()
-            assert rec["source"].startswith("bundled:0xDATE")
+            # Trusted origins: bundled 0xDATE, local SecLists, or a URL.
+            assert (rec["source"].startswith("bundled:0xDATE")
+                    or rec["source"].startswith("seclists-local:")
+                    or rec["source"].startswith("http"))
+            assert rec["role"]
 
     def test_external_refuses_non_http(self):
         from zeroxdate.core.wordlist_manager import WordlistManager

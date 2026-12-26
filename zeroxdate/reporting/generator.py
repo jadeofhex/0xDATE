@@ -239,7 +239,8 @@ class ReportGenerator:
     def _write_csv(self, data: dict[str, Any]) -> None:
         path = self.report_dir / "findings.csv"
         fields = ["id", "status", "severity", "confidence", "category", "title",
-                  "asset", "endpoint", "validated", "source_tool", "created_at"]
+                  "asset", "endpoint", "location", "access_method",
+                  "exploitation_notes", "validated", "source_tool", "created_at"]
         with open(path, "w", newline="", encoding="utf-8") as fh:
             writer = csv.DictWriter(fh, fieldnames=fields)
             writer.writeheader()

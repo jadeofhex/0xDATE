@@ -130,8 +130,12 @@ class DiscoveryStore:
             f"- confidence: {f.confidence.value}",
             f"- asset:      {f.asset}",
             f"- endpoint:   {f.endpoint}",
-            f"- tool:       {f.source_tool.value}",
         ]
+        if f.location:
+            lines.append(f"- location:   {f.location}")
+        if f.access_method:
+            lines.append(f"- access:     {f.access_method}")
+        lines.append(f"- tool:       {f.source_tool.value}")
         if f.cvss_vector:
             lines.append(f"- cvss:       {f.cvss_vector}")
         lines += ["", "## Description", "", f.description or "(none)", ""]
@@ -145,6 +149,8 @@ class DiscoveryStore:
             lines += ["## Expected behavior", "", f.expected_behavior, ""]
         if f.observed_behavior:
             lines += ["## Observed behavior", "", f.observed_behavior, ""]
+        if f.exploitation_notes:
+            lines += ["## Exploitation potential", "", f.exploitation_notes, ""]
         if f.impact:
             lines += ["## Impact", "", f.impact, ""]
         if f.remediation:

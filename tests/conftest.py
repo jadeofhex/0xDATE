@@ -72,5 +72,13 @@ def scan_config(tmp_path, mock_app):
                     "ffuf", "nikto", "whatweb", "amass", "assetfinder", "findomain",
                     "theHarvester", "naabu", "rustscan", "nmap", "gobuster",
                     "feroxbuster", "dirsearch", "dirb", "wfuzz", "corsy", "newman"],
+        # v0.4: param fuzz needs ffuf (skipped above) - disable for speed;
+        # injection probe is built-in (no tool) so it runs with a small
+        # budget: real detection coverage against the mock app, fast E2E.
+        param_fuzz=False,
+        injection_probe=True,
+        injection_probe_budget=40,
+        injection_probe_max_endpoints=5,
+        wordlists_max_entries=2000,  # merge-path coverage without 32k-line writes
     )
     return cfg

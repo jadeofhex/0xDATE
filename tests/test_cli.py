@@ -67,18 +67,20 @@ class TestSimpleInterface:
         from zeroxdate.models import TestingProfile
 
         wm = WordlistManager()
-        safe = wm.select(None, TestingProfile.SAFE)
-        active = wm.select(None, TestingProfile.ACTIVE)
+        safe = wm.select(None, TestingProfile.SAFE, offline=True)
+        active = wm.select(None, TestingProfile.ACTIVE, offline=True)
         safe_names = {w.name for w in safe}
         active_names = {w.name for w in active}
         assert "common-paths" in safe_names
-        assert "api-routes" in active_names  # active gets more
+        assert "api-routes" in active_names  # bundled API list always selected
         assert len(active) >= len(safe)
-        # Provenance recorded
+        # Provenance recorded: every list carries a hash, entry count and a
+        # trusted origin (bundled 0xDATE / local SecLists / verified URL).
         for w in active:
             assert w.sha256
             assert w.entries > 0
-            assert "0xDATE" in w.source
+            assert ("0xDATE" in w.source or "seclists-local" in w.source
+                    or w.source.startswith("http"))
 
 
 class TestRouting:

@@ -1,5 +1,75 @@
 # Changelog
 
+## v0.4.0 — 2026-12-26
+
+### Rich finding details
+- `Finding` gains three fields, populated for every finding (explicitly by
+  generators, defaulted by `risk_engine.assess`):
+  - `location` — where it was found (endpoint → parameter, JS file, dir, header)
+  - `access_method` — how to reach it (ready-to-run curl / request description)
+  - `exploitation_notes` — short analysis of how it could be abused (report
+    content for the human researcher; 0xDATE never weaponizes anything)
+- Rendered in every output: `assessment.md` (confirmed + leads sections),
+  `report.md`, `report.html`, `findings.csv`, `findings.txt` and one file per
+  finding in the discovery store. Category-specific exploitation notes cover
+  40+ categories incl. the new `injection_probe_*` family.
+
+### Better wordlists (directory / parameter / API enumeration)
+- Curated SecLists-grade lists with full provenance (URL, SHA-256, line
+  count, CC BY-SA 3.0 license) — `raft-small-directories` (20k),
+  `raft-small-files` (11k), `burp-parameter-names` (6.4k),
+  `Common-DB-Backups`, `api-endpoints`; deep mode adds `DirBuster-2007`
+  small/medium (87k/220k) + `api-endpoints-res` + `api-seen-in-wild`.
+- Resolution order: **local SecLists checkout** (auto-detects `~/SecLists`,
+  `wordlists_seclists_dir` override) → **download cache**
+  (`data/wordlists/external/`, hash-verified against the manifest,
+  `provenance.json`, gitignored, auto-refetchable) → **bundled lists**
+  (offline fallback). Hash mismatch ⇒ list refused.
+- `common_routes` merges path-role lists (dedup + `wordlists_max_entries`
+  budget, default 40k) into ONE ffuf run instead of 2–4 separate ones.
+- `wordlists_deep: true` opts into the DirBuster/large-API tier.
+
+### Hidden-parameter fuzzing
+- New `param_fuzz` endpoint-engine task: ffuf + the curated parameter-name
+  list (capped, `param_fuzz_list_cap`) against top-priority GET endpoints;
+  names that change the response size vs. baseline merge into the endpoint
+  inventory (`ep.params`) so downstream engines and reports see them.
+  One harmless probe value per name; rate/budget/scope enforced.
+
+### Payload-folder injection discovery (auto injection-point probing)
+- New `core/payload_manager.py`: extracts detection-only payloads from
+  PATT-style folders (auto-detects `~/Desktop/PayloadsAllTheThings`;
+  `payload_dir` override). Safety by construction: only mapped probe
+  categories load (sqli/nosql/xss/cmd/lfi/ssti/open_redirect/crlf);
+  WAF/filter/CSP-bypass & evasion files excluded; destructive/weaponized
+  token blocklist (data modification, time-based DoS, file writes, OS
+  shells, reverse connections, template-escalation chains, …); placeholders
+  resolved (`{FILE}` → `etc/passwd`), HTML unescaped, single-line/printable/
+  length-capped, per-category cap (`patt_max_per_category`).
+- New `core/injection_probe.py`: per-parameter category mapping → built-in
+  safe canaries first (unique per-scan tokens; SQL error strings, raw
+  reflection, `7*7`/`49` evaluation, `root:x:`/win.ini markers, bare-token
+  command-output detection that rejects reflected input, Location/Header
+  canaries, Mongo error markers), then filtered folder payloads for
+  marker-based detectors. Baseline-vs-probe diffing; token-based categories
+  (xss/cmd/crlf) use built-ins only. Every hit: a rich LEAD finding
+  (location/access/exploitation notes + request/response evidence + exact
+  curl repro). Global `injection_probe_budget` (300), per-endpoint caps,
+  scope+rate+budget enforced per request; always LEAD — never auto-promoted.
+- New api-engine task `injection_probe` wired after `active_checks`.
+
+### Tools
+- Installed: `shuffledns`, `puredns`, `chaos` (API key required),
+  `findomain` 11. `gospider`/`rustscan` upstream repos unavailable
+  (katana/nmap/naabu cover those roles). `ffuf` registry gains
+  `filter_size` (-fs, help-verified).
+
+### Tests
+- New `tests/test_v04_discovery.py` (27 tests): curated resolution tiers +
+  hash rejection, merge budget/dedup, PATT extraction & safety filters,
+  every detector, budget cutoff, LEAD-only rich findings, param-fuzz parsing.
+- E2E fixture runs the injection prober against the mock app (small budget).
+
 ## v0.3.1 — 2026-12-25
 
 ### Tool-integration fixes (found via live scans)

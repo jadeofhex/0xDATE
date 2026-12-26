@@ -36,6 +36,28 @@
     basic cipher posture via `openssl`/Python `ssl`. Deep cipher-suite auditing is out
     of scope for v0.1.0.
 
+### v0.4 additions
+
+17. **Injection probing covers GET query parameters** (including parameter names
+    discovered by arjun/param-fuzz). POST JSON bodies, path-segment injection and
+    multipart fields are future work; the built-in sqlmap/dalfox integrations still
+    cover some of those surfaces.
+18. **Injection probes are detection-only, single-request.** No time-based
+    (DoS-risk) payloads, no write/modify payloads, no OOB callbacks. Token-based
+    detectors (xss/cmd/crlf) use built-in canaries only — folder payloads for
+    those categories could not be detected reliably and are therefore not sent.
+    Detector misses are possible (e.g. SSTI payloads that do not evaluate to
+    `49`/`77`); the prober reports indicators, it does not prove exploitation.
+19. **Payload-folder loading is filtered, not audited.** The blocklist and
+    category mapping remove weaponized/evasive material by construction, but a
+    sufficiently creative payload could pass filters; all probes still go
+    through the scoped, rate-limited, budgeted client and remain non-
+    destructive by detector design. Point `payload_dir` at a catalog you trust.
+20. **Param fuzzing is response-size-differential.** Parameters that change
+    behavior without changing response size (blind flags, async processing) are
+    not detected; dynamic pages can produce size noise (capped endpoint count
+    limits the fallout).
+
 ### Framework
 13. **Single-target sequential execution** — multiple targets run one after another
     (each with its own scan id); no parallel multi-target scheduling yet.

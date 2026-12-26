@@ -525,6 +525,11 @@ class Finding(BaseModel):
     status: FindingStatus = FindingStatus.LEAD
     asset: str = ""  # host or base url
     endpoint: str = ""  # specific url when applicable
+    # v0.4 rich-detail fields: what was found, where, how to access it, and
+    # how it could be exploited (analysis for the report - the human confirms).
+    location: str = ""  # where it was found: endpoint/js file/param/dir/header/path
+    access_method: str = ""  # how to reach it: method+url+headers/auth+repro command
+    exploitation_notes: str = ""  # short analysis of how it could be abused
     description: str = ""
     technical_details: str = ""
     repro_steps: list[str] = Field(default_factory=list)

@@ -26,6 +26,7 @@ from urllib.parse import urljoin, urlsplit, parse_qsl
 from zeroxdate.config import PROJECT_ROOT
 from zeroxdate.core import result_normalizer as rn
 from zeroxdate.core.deduplicator import dedupe_endpoints, dedupe_hosts, dedupe_strings
+from zeroxdate.core.http_client import BudgetExceeded
 from zeroxdate.core.scope_manager import ScopeViolation
 from zeroxdate.engines.base import BaseEngine
 from zeroxdate.logger import get_logger
@@ -114,6 +115,37 @@ def _extract_error_message(text: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+def _ffuf_param_names(stdout: str) -> list[str]:
+    """Extract fuzzed keyword values (parameter NAMES) from ffuf JSON output.
+
+    Used by param_fuzz: each result's ``input.value`` is the candidate
+    parameter name that changed the response. URL-shaped values are ignored
+    (they would indicate dir-fuzz contamination, not param hits).
+    """
+    names: list[str] = []
+    text = (stdout or "").strip()
+    if not text:
+        return names
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return names
+    results = data.get("results") or []
+    for r in results:
+        if not isinstance(r, dict):
+            continue
+        inp = r.get("input") or {}
+        value = inp.get("value") if isinstance(inp, dict) else str(inp)
+        if value is None:
+            continue
+        value = str(value).strip()
+        if (value and len(value) < 60
+                and not value.startswith(("http://", "https://", "/"))
+                and value not in names):
+            names.append(value)
+    return names
+
+
 class EndpointEngine(BaseEngine):
     name = EngineName.ENDPOINT
 
@@ -132,6 +164,8 @@ class EndpointEngine(BaseEngine):
         ]
         # v0.3 RAW mode: parameter discovery always runs (throttled, capped).
         tasks.append(("param_discovery", self.param_discovery))
+        # v0.4: hidden-parameter fuzzing (ffuf + curated parameter names).
+        tasks.append(("param_fuzz", self.param_fuzz))
         return tasks
 
     # -- helpers ------------------------------------------------------------------
@@ -497,15 +531,18 @@ class EndpointEngine(BaseEngine):
     async def common_routes(self) -> dict[str, int]:
         """Directory/file discovery against the target host only.
 
-        Wordlists are selected by the central WordlistManager (profile +
-        fingerprint driven; never downloads everything). Provenance (source,
-        hash, entry count) is recorded in state and the report.
+        v0.4: curated SecLists-grade wordlists (local SecLists checkout ->
+        hash-verified download cache -> bundled fallback), selected by
+        fingerprint + depth, merged + budget-capped into ONE ffuf run.
+        Provenance (source, hash, entry count) is recorded in state/report.
         """
         from zeroxdate.core.wordlist_manager import WordlistManager
 
-        manager = WordlistManager()
+        cfg = self.ctx.config
+        manager = WordlistManager(
+            seclists_dir=str(getattr(cfg, "wordlists_seclists_dir", "") or "") or None)
         # Optional externally-configured wordlists (explicit opt-in only).
-        extra_specs = getattr(self.ctx.config, "wordlists_external", None) or []
+        extra_specs = getattr(cfg, "wordlists_external", None) or []
         for spec in extra_specs:
             if isinstance(spec, dict) and spec.get("name") and spec.get("url"):
                 info = manager.ensure_external(
@@ -515,52 +552,64 @@ class EndpointEngine(BaseEngine):
                 if info:
                     self.note(f"external wordlist ready: {info.name} ({info.entries} entries, "
                               f"sha256:{info.sha256[:12]}...)")
-        selected = manager.select(self.ctx.fingerprint, self.ctx.profile)
-        cap = 4 if self.ctx.profile.value == "active" else 2
-        selected = selected[:cap]
+        offline = bool(getattr(cfg, "offline", False))
+        deep = bool(getattr(cfg, "wordlists_deep", False))
+        selected = manager.select(self.ctx.fingerprint, self.ctx.profile,
+                                  deep=deep, offline=offline)
         if not selected:
             self.note("no wordlists available; route discovery skipped")
             return {"ffuf_found": 0}
         self.ctx.state.set_checkpoint(
             self.ctx.scan_id, "endpoint", "wordlists", [w.record() for w in selected])
 
+        merged_path = self.ctx.evidence.scan_dir / "work" / "wordlists_merged.txt"
+        budget = int(getattr(cfg, "wordlists_max_entries", 40000))
+        merged, written, truncated = manager.merge_path_lists(
+            selected, merged_path, budget=budget)
+        if merged is None:
+            self.note("wordlists resolved but empty; route discovery skipped")
+            return {"ffuf_found": 0}
+        path_names = sorted({w.name for w in selected
+                             if w.role in WordlistManager.PATH_ROLES})
+        self.note(f"route discovery wordlists: {written} entries merged"
+                  f"{' (TRUNCATED to budget)' if truncated else ''} "
+                  f"from [{', '.join(path_names)}]")
+
         base = self.ctx.target_url.rstrip("/")
+        _cmd, result = await self.run_tool(
+            "ffuf",
+            base=["-u", f"{base}/FUZZ"],
+            options={
+                "wordlist": str(merged_path),
+                "match_codes": "all",
+                "filter_codes": "404",
+                "output_format": "json",
+                "threads": min(10, cfg.concurrency),
+                "rate": min(50, int(cfg.rate_limit)),
+                "timeout": "10",
+                "silent": True,
+                "follow_redirects": True,
+                "extended_match": True,
+            },
+        )
         found_total = 0
-        for wl in selected:
-            cmd, result = await self.run_tool(
-                "ffuf",
-                base=["-u", f"{base}/FUZZ"],
-                options={
-                    "wordlist": str(wl.path),
-                    "match_codes": "all",
-                    "filter_codes": "404",
-                    "threads": min(10, self.ctx.config.concurrency),
-                    "rate": min(50, int(self.ctx.config.rate_limit)),
-                    "timeout": "10",
-                    "silent": True,
-                    "follow_redirects": True,
-                    "extended_match": True,
-                },
-            )
-            if result is None:
-                continue
+        if result is not None:
             endpoints = rn.parse_ffuf_json(result.stdout, base_url=base + "/")
             if not endpoints:
-                for line in result.stdout.splitlines():
+                for line in (result.stdout or "").splitlines():
                     line = line.strip()
                     if line.startswith("http") or "/" in line:
                         url = line if line.startswith("http") else urljoin(base + "/", line.lstrip("/"))
                         endpoints.append(Endpoint(url=url, sources=[SourceTool.FFUF],
                                                   discovery_notes="ffuf"))
-            added = 0
             for ep in endpoints:
                 if self._add_endpoint(ep.url, source=SourceTool.FFUF,
-                                      notes=f"ffuf:{wl.name}"):
-                    added += 1
-            found_total += added
-        self.note(f"route discovery: {found_total} found using "
-                  f"{len(selected)} wordlist(s) ({', '.join(w.name for w in selected)})")
-        return {"ffuf_found": found_total, "wordlists_used": len(selected)}
+                                      notes="ffuf:merged-wordlists"):
+                    found_total += 1
+        self.note(f"route discovery: {found_total} new endpoints "
+                  f"({written} wordlist entries tested)")
+        return {"ffuf_found": found_total, "wordlist_entries": written,
+                "wordlists_used": len(path_names)}
 
     async def method_discovery(self) -> dict[str, int]:
         """OPTIONS probes on top-priority endpoints (safe, read-only)."""
@@ -652,6 +701,83 @@ class EndpointEngine(BaseEngine):
                 "param_discovery_endpoints": probed,
                 "param_discovery_tool": tool_name,
                 "param_discovery_switched": arjun_switched}
+
+    async def param_fuzz(self) -> dict[str, int]:
+        """Hidden-parameter fuzzing with ffuf + a curated parameter-name list.
+
+        v0.4: for top-priority GET endpoints, every candidate parameter NAME
+        is probed once with a harmless value; names that change the response
+        size vs. baseline are merged into the endpoint inventory (so the
+        injection prober, JS analysis and reports see them). Detection-only:
+        no payload content, one request per name, rate/budget/scope enforced.
+        """
+        cfg = self.ctx.config
+        if not getattr(cfg, "param_fuzz", True):
+            self.note("param fuzz disabled by config")
+            return {}
+        from zeroxdate.core.wordlist_manager import WordlistManager
+
+        manager = WordlistManager(
+            seclists_dir=str(getattr(cfg, "wordlists_seclists_dir", "") or "") or None)
+        params_info = manager.resolve_role(
+            "params", reason="hidden-parameter fuzzing",
+            offline=bool(getattr(cfg, "offline", False)))
+        if params_info is None:
+            self.note("no parameter wordlist available; param fuzz skipped")
+            return {}
+        cap = int(getattr(cfg, "param_fuzz_list_cap", 1200))
+        list_path = self.ctx.evidence.scan_dir / "work" / "param_names_capped.txt"
+        manager.capped_copy(params_info, list_path, cap)
+
+        endpoints = [e for e in self.ctx.state.get_endpoints(self.ctx.scan_id)
+                     if e.method == "GET" and self.in_scope_url(e.url)
+                     and (e.status is None or e.status < 500)]
+        endpoints.sort(key=lambda e: -e.priority)
+        max_eps = int(getattr(cfg, "param_fuzz_max_endpoints", 4))
+        fuzzed = 0
+        found_total = 0
+        for ep in endpoints[:max_eps]:
+            try:
+                base_res = await self.ctx.http.request("GET", ep.url,
+                                                       follow_redirects=True)
+            except (BudgetExceeded, ScopeViolation):
+                raise  # safety/budget events propagate; base engine halts
+            except Exception as exc:  # noqa: BLE001 - transient errors only
+                log.debug("param fuzz baseline failed %s: %s", ep.url, exc)
+                continue
+            base_len = len(base_res.body or b"")
+            sep = "&" if "?" in ep.url else "?"
+            fuzz_url = f"{ep.url}{sep}FUZZ=0xdatepf"
+            _cmd, result = await self.run_tool(
+                "ffuf",
+                base=["-u", fuzz_url],
+                options={
+                    "wordlist": str(list_path),
+                    "match_codes": "all",
+                    "filter_size": str(base_len),
+                    "output_format": "json",
+                    "threads": min(10, cfg.concurrency),
+                    "rate": min(50, int(cfg.rate_limit)),
+                    "timeout": "10",
+                    "silent": True,
+                },
+            )
+            if result is None:
+                continue
+            fuzzed += 1
+            known = {k.lower() for k in (ep.params or {})}
+            new_names = [n for n in _ffuf_param_names(result.stdout)
+                         if n and n.lower() not in known]
+            if new_names:
+                ep.params = {**(ep.params or {}), **{n: "" for n in new_names[:25]}}
+                ep.discovery_notes = ((ep.discovery_notes + "; ") if ep.discovery_notes else "") + \
+                    f"param-fuzz: {', '.join(new_names[:10])}"
+                self.ctx.state.upsert_endpoint(self.ctx.scan_id, ep)
+                found_total += len(new_names)
+        self.note(f"param fuzz: {found_total} candidate params on {fuzzed} endpoints "
+                  f"(list: {params_info.name}, cap {cap})")
+        return {"param_fuzz_found": found_total, "param_fuzz_endpoints": fuzzed,
+                "param_fuzz_list": params_info.name}
 
     async def _x8_discover(self, url: str):
         """x8 parameter-fuzz fallback. Returns (BuiltCommand, ExecResult|None)."""

@@ -66,6 +66,22 @@ class ScanConfig:
     port_knocking: list[dict] = field(default_factory=list)
     # Optional external wordlists (explicit opt-in): [{name, url, expected_sha256}]
     wordlists_external: list[dict] = field(default_factory=list)
+    # v0.4 wordlists: curated SecLists-grade lists (raft/DirBuster/Burp-params/
+    # API). Resolution: local SecLists dir -> downloaded cache -> bundled.
+    wordlists_deep: bool = False  # add DirBuster small/medium + deep API lists
+    wordlists_max_entries: int = 40000  # merged route-discovery budget
+    wordlists_seclists_dir: str = ""  # local SecLists checkout (default: auto ~/SecLists)
+    # v0.4 payload-folder injection discovery (detection-only probes).
+    payload_dir: str = ""  # default: auto-detect ~/Desktop/PayloadsAllTheThings
+    injection_probe: bool = True
+    injection_probe_budget: int = 300  # max probe requests per scan
+    injection_probe_max_endpoints: int = 25
+    probes_per_param: int = 6  # detection probes per parameter (across categories)
+    patt_max_per_category: int = 12  # payload-folder payloads kept per category
+    # v0.4 hidden-parameter fuzzing (ffuf + Burp parameter names).
+    param_fuzz: bool = True
+    param_fuzz_max_endpoints: int = 4
+    param_fuzz_list_cap: int = 1200
     postman_collection: str = ""
     postman_environment: str = ""
     burp_report: str = ""

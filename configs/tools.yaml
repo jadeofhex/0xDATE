@@ -193,6 +193,7 @@ tools:
       method: ["-X"]
       match_codes: ["-mc"]
       filter_codes: ["-fc"]
+      filter_size: ["-fs"]
       silent: ["-s"]
       output: ["-o"]
       output_format: ["-of"]

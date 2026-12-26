@@ -82,6 +82,7 @@ class APIEngine(BaseEngine):
             ("postman_import", self.postman_import),
             ("safe_checks", self.safe_checks),
             ("active_checks", self.active_checks),
+            ("injection_probe", self.injection_probe),  # v0.4: payload-driven
             ("newman_run", self.newman_run),
             ("zap_scan", self.zap_scan),
             ("burp_import", self.burp_import),
@@ -572,6 +573,70 @@ class APIEngine(BaseEngine):
         await self._idor_checks(api_eps, counts)
         await self._rate_limit_checks(api_eps, counts)
         return counts
+
+    async def injection_probe(self) -> dict[str, int]:
+        """v0.4: payload-driven injection-point discovery (detection-only).
+
+        Probes discovered endpoint parameters with built-in safe canaries
+        plus filtered payloads from the operator's payload folder (PATT-style
+        catalogs, auto-detected or configured via ``payload_dir``). Every
+        detector hit becomes a rich LEAD finding (what / where / how to
+        access / exploitation potential) with request-response evidence.
+        Never destructive; scope, rate and budget are enforced per request.
+        """
+        cfg = self.ctx.config
+        if not getattr(cfg, "injection_probe", True):
+            self.note("injection probe disabled by config")
+            return {}
+        from zeroxdate.core.injection_probe import InjectionProber
+        from zeroxdate.core.payload_manager import PayloadManager
+
+        pm = PayloadManager(
+            str(getattr(cfg, "payload_dir", "") or "") or None,
+            max_per_category=int(getattr(cfg, "patt_max_per_category", 12)))
+        index = pm.build()
+        prober = InjectionProber(
+            index,
+            probes_per_param=int(getattr(cfg, "probes_per_param", 6)),
+            budget=int(getattr(cfg, "injection_probe_budget", 300)),
+            max_endpoints=int(getattr(cfg, "injection_probe_max_endpoints", 25)),
+        )
+        endpoints = self.ctx.state.get_endpoints(self.ctx.scan_id)
+        candidates = InjectionProber.candidate_endpoints(
+            endpoints, prober.max_endpoints)
+        candidates = [ep for ep in candidates if self.in_scope_url(ep.url)]
+        stats = index.stats()
+        if pm.payload_dir is not None:
+            self.note(f"payload folder: {pm.payload_dir} - "
+                      f"{stats['patt_candidates_kept']} detection-safe payloads "
+                      f"in {len(stats['categories'])} categories")
+        else:
+            self.note("payload folder not found - using built-in detection canaries")
+        if not candidates:
+            self.note("injection probe: no endpoints with parameters to probe")
+            return {"injection_leads": 0, "injection_endpoints_probed": 0,
+                    "injection_probe_requests": 0}
+
+        hits_total = 0
+        endpoints_probed = 0
+        for ep in candidates:
+            if self.ctx.stop_event.is_set():
+                break
+            hits = await prober.probe_endpoint(self.ctx.http, ep)
+            endpoints_probed += 1
+            for hit in hits:
+                f = hit.finding
+                self.ctx.evidence.note(
+                    f"injection-probe-{hit.category}-{abs(hash(hit.probe_url)) % 10**8}",
+                    hit.evidence_text, finding=f)
+                f = assess(f)
+                self.ctx.state.upsert_finding(self.ctx.scan_id, f)
+                hits_total += 1
+        self.note(f"injection probe: {hits_total} indicator leads on "
+                  f"{endpoints_probed} endpoints ({prober.requests_used} probe requests)")
+        return {"injection_leads": hits_total,
+                "injection_endpoints_probed": endpoints_probed,
+                "injection_probe_requests": prober.requests_used}
 
     async def _xss_checks(self, api_eps: list[Endpoint], counts: dict[str, int]) -> None:
         param_eps = [ep for ep in api_eps if ep.params and ep.method == "GET"]

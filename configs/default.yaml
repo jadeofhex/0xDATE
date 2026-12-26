@@ -24,5 +24,29 @@ scan:
   # scope_in: []           # extra in-scope rules (domain / CIDR / url prefix)
   # scope_out: []          # out-of-scope rules (always win)
 
+  # --- v0.4 discovery depth ---------------------------------------------------
+  # Wordlists: curated SecLists-grade lists (raft-small dirs/files, Burp
+  # parameter names, DB backups, API endpoints). Resolution order: local
+  # SecLists checkout -> downloaded & hash-verified cache (data/wordlists/
+  # external/) -> bundled 0xDATE lists. deep=true adds DirBuster-2007
+  # small/medium + large API lists (much longer runs).
+  # wordlists_deep: false
+  # wordlists_max_entries: 40000     # merged route-discovery budget
+  # wordlists_seclists_dir: ""       # auto-detects ~/SecLists when empty
+
+  # Injection-point discovery: detection-only probes (canaries + filtered
+  # payloads from your payload folder). Never destructive; always LEADs.
+  # payload_dir: ""                  # auto-detects ~/Desktop/PayloadsAllTheThings
+  # injection_probe: true
+  # injection_probe_budget: 300      # max probe requests per scan
+  # injection_probe_max_endpoints: 25
+  # probes_per_param: 6
+  # patt_max_per_category: 12
+
+  # Hidden-parameter fuzzing (ffuf + Burp parameter-name list on top endpoints).
+  # param_fuzz: true
+  # param_fuzz_max_endpoints: 4
+  # param_fuzz_list_cap: 1200
+
 # Tool behavior is configured centrally in configs/tools.yaml.
 # Testing profiles are documented in configs/profiles.yaml.

@@ -35,7 +35,9 @@ _No findings were confirmed by reproducible validation in this scan. A scanner a
 
 - **Status:** CONFIRMED · **Confidence:** {{ f.confidence.value }} · **Category:** `{{ f.category }}`
 - **Asset:** {{ f.asset }}{% if f.endpoint %} · **Endpoint:** `{{ f.endpoint }}`{% endif %}
-
+{% if f.location %}- **Location (where found):** {{ f.location }}
+{% endif %}{% if f.access_method %}- **Access method:** {{ f.access_method }}
+{% endif %}
 {% if f.description %}{{ f.description }}
 
 {% endif %}{% if f.technical_details %}**Technical details:**
@@ -50,6 +52,7 @@ _No findings were confirmed by reproducible validation in this scan. A scanner a
 {% endfor %}
 {% endif %}{% if f.expected_behavior %}**Expected:** {{ f.expected_behavior }}
 {% endif %}{% if f.observed_behavior %}**Observed:** {{ f.observed_behavior }}
+{% endif %}{% if f.exploitation_notes %}**Exploitation potential:** {{ f.exploitation_notes }}
 {% endif %}{% if f.impact %}**Impact:** {{ f.impact }}
 {% endif %}{% if f.remediation %}**Remediation:** {{ f.remediation }}
 {% endif %}{% if f.cvss_vector %}**CVSS:** `{{ f.cvss_vector }}`
@@ -70,7 +73,9 @@ _No leads recorded._
 ### [{{ f.severity.value|upper }}][LEAD] {{ f.title }}
 
 - **Confidence:** {{ f.confidence.value }} · **Category:** `{{ f.category }}` · **Asset:** {{ f.asset }}{% if f.endpoint %} · **Endpoint:** `{{ f.endpoint }}`{% endif %}
-
+{% if f.location %}- **Location (where found):** {{ f.location }}
+{% endif %}{% if f.access_method %}- **Access method:** {{ f.access_method }}
+{% endif %}
 {% if f.description %}{{ f.description }}
 
 {% endif %}{% if f.technical_details %}```
@@ -81,6 +86,8 @@ _No leads recorded._
 
 {% for step in f.repro_steps %}{{ loop.index }}. `{{ step }}`
 {% endfor %}
+{% endif %}{% if f.exploitation_notes %}**Exploitation potential:** {{ f.exploitation_notes }}
+{% endif %}{% if f.remediation %}**If confirmed:** {{ f.remediation }}
 {% endif %}
 {% endfor %}
 

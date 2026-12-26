@@ -115,6 +115,8 @@ A scanner alert is never automatically a confirmed vulnerability.</div>
     asset: {{ f.asset }} · tool: {{ f.source_tool.value }}
     {% if f.cvss_vector %} · CVSS: {{ f.cvss_vector }}{% endif %}
   </div>
+  {% if f.location %}<div class="kv"><div class="k">Location (where found)</div><div>{{ f.location }}</div></div>{% endif %}
+  {% if f.access_method %}<div class="kv"><div class="k">Access method</div><div><code>{{ f.access_method }}</code></div></div>{% endif %}
   {% if f.description %}<div class="kv"><div class="k">Description</div><div>{{ f.description }}</div></div>{% endif %}
   {% if f.technical_details %}<div class="kv"><div class="k">Technical details</div><div><pre>{{ f.technical_details }}</pre></div></div>{% endif %}
   {% if f.repro_steps %}
@@ -128,6 +130,7 @@ A scanner alert is never automatically a confirmed vulnerability.</div>
     {% if f.observed_behavior %}<div class="k">Observed</div><div>{{ f.observed_behavior }}</div>{% endif %}
   </div>
   {% endif %}
+  {% if f.exploitation_notes %}<div class="kv"><div class="k">Exploitation potential</div><div>{{ f.exploitation_notes }}</div></div>{% endif %}
   {% if f.impact %}<div class="kv"><div class="k">Impact</div><div>{{ f.impact }}</div></div>{% endif %}
   {% if f.remediation %}<div class="kv"><div class="k">Remediation</div><div>{{ f.remediation }}</div></div>{% endif %}
   {% if f.validator_notes %}<div class="kv"><div class="k">Validation</div><div>{{ f.validator_notes }}</div></div>{% endif %}
@@ -151,6 +154,8 @@ reproducible validation evidence.</div>
     asset: {{ f.asset }}{% if f.endpoint %} · endpoint: <code>{{ f.endpoint }}</code>{% endif %} ·
     tool: {{ f.source_tool.value }}
   </div>
+  {% if f.location %}<div class="kv"><div class="k">Location (where found)</div><div>{{ f.location }}</div></div>{% endif %}
+  {% if f.access_method %}<div class="kv"><div class="k">Access method</div><div><code>{{ f.access_method }}</code></div></div>{% endif %}
   {% if f.description %}<div class="kv"><div class="k">Description</div><div>{{ f.description }}</div></div>{% endif %}
   {% if f.technical_details %}<div class="kv"><div class="k">Details</div><div><pre>{{ f.technical_details }}</pre></div></div>{% endif %}
   {% if f.repro_steps %}
@@ -158,6 +163,7 @@ reproducible validation evidence.</div>
     {% for step in f.repro_steps %}<li><code>{{ step }}</code></li>{% endfor %}
     </ol></div></div>
   {% endif %}
+  {% if f.exploitation_notes %}<div class="kv"><div class="k">Exploitation potential</div><div>{{ f.exploitation_notes }}</div></div>{% endif %}
   {% if f.remediation %}<div class="kv"><div class="k">If confirmed</div><div>{{ f.remediation }}</div></div>{% endif %}
   {% if f.evidence_ids %}<div class="kv"><div class="k">Evidence</div><div>{% for e in f.evidence_ids %}<code>{{ e }}</code> {% endfor %}</div></div>{% endif %}
 </div>

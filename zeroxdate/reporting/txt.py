@@ -119,6 +119,10 @@ def render_findings_txt(findings: list[Finding], scan_id: str, target: str) -> s
             out.append(f"  asset:       {f.asset}")
         if f.endpoint:
             out.append(f"  endpoint:    {f.endpoint}")
+        if f.location:
+            out.append(f"  location:    {_wrap(f.location)}")
+        if f.access_method:
+            out.append(f"  access:      {_wrap(f.access_method)}")
         out.append(f"  confidence:  {f.confidence.value}")
         out.append(f"  tool:        {f.source_tool.value}")
         if f.cvss_vector:
@@ -135,6 +139,8 @@ def render_findings_txt(findings: list[Finding], scan_id: str, target: str) -> s
             out.append(f"  expected:    {_wrap(f.expected_behavior)}")
         if f.observed_behavior:
             out.append(f"  observed:    {_wrap(f.observed_behavior)}")
+        if f.exploitation_notes:
+            out.append(f"  exploit:     {_wrap(f.exploitation_notes)}")
         if f.impact:
             out.append(f"  impact:      {_wrap(f.impact)}")
         if f.remediation:
